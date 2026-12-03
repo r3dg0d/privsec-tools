@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the shared `privsec.report/v1` envelope: specification (`docs/schema/privsec-report-v1.md`), JSON Schema, example, and a flake check that validates them.
+
 - Pin the existing Rust tool and Nix inputs in `flake.lock`.
 - Check every tool package and installed help entrypoint; add native Linux x86-64/ARM64 CI.
 - Expose named apps, including the existing opsec-check audit CLI.
