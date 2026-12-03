@@ -1,0 +1,38 @@
+{
+  "schema": "privsec.report/v1",
+  "tool": "opsec-check",
+  "version": "0.2.0",
+  "operation": {
+    "id": "20261203T120000.000Z-4242",
+    "kind": "audit",
+    "started_at": "2026-12-03T12:00:00Z",
+    "finished_at": "2026-12-03T12:00:01Z",
+    "duration_ms": 1000,
+    "deadline_secs": 60
+  },
+  "state": "partial",
+  "checks": [
+    { "name": "vpn", "state": "completed", "duration_ms": 40, "findings": 1 },
+    { "name": "dns", "state": "timed_out", "duration_ms": 60000, "findings": 1, "error": "did not finish before the deadline" }
+  ],
+  "findings": [
+    {
+      "id": "vpn.mullvad",
+      "check": "vpn",
+      "title": "Mullvad tunnel connected",
+      "severity": "informational",
+      "status": "observed",
+      "confidence": "high",
+      "evidence": [{ "source": "mullvad status --json", "observation": "state=connected; daemon reports Mullvad exit IP: true" }]
+    },
+    {
+      "id": "dns.timed_out",
+      "check": "dns",
+      "title": "The dns check did not finish in time",
+      "severity": "attention_recommended",
+      "status": "unavailable",
+      "confidence": "high"
+    }
+  ],
+  "limitations": ["Read-only local heuristics; not an anonymity guarantee."]
+}

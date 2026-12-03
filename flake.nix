@@ -42,6 +42,14 @@
           tools = toolPackages system;
         in tools // {
           readme = self.packages.${system}.default;
+          # The shared report envelope and its example must stay valid.
+          report-schema = pkgs.runCommand "privsec-report-schema-v1"
+            { nativeBuildInputs = [ pkgs.check-jsonschema ]; } ''
+              check-jsonschema --check-metaschema ${./docs/schema/privsec-report-v1.schema.json}
+              check-jsonschema --schemafile ${./docs/schema/privsec-report-v1.schema.json} \
+                ${./docs/schema/examples/report-v1.json}
+              touch "$out"
+            '';
           # Every shared QML component must compile and instantiate.
           qml-components = pkgs.runCommand "privsec-ui-components"
             {

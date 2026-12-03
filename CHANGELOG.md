@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Add the PrivSec UI Quickshell component library (`quickshell/ui`, 27 components + `Ps` theme singleton bound live to iNiR's Appearance), a component gallery, and QML tests (component loading, `PsJob` outcome semantics) wired into `nix flake check`.
+- Add the engineering conventions (`docs/conventions.md`): CLI flags, exit codes, XDG storage and permissions, atomic writes, network consent, safety rules.
+- Add the shared `privsec.report/v1` envelope: specification (`docs/schema/privsec-report-v1.md`), JSON Schema, example, and a flake check that validates them.
 
 - Pin the existing Rust tool and Nix inputs in `flake.lock`.
 - Check every tool package and installed help entrypoint; add native Linux x86-64/ARM64 CI.

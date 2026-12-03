@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/r3dg0d/privsec-tools/docs/schema/privsec-report-v1.schema.json",
+  "title": "privsec.report/v1",
+  "type": "object",
+  "required": ["schema", "tool", "version", "operation", "state", "findings", "limitations"],
+  "properties": {
+    "schema": { "const": "privsec.report/v1" },
+    "tool": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "operation": {
+      "type": "object",
+      "required": ["id", "kind", "started_at", "finished_at"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "started_at": { "type": "string", "format": "date-time" },
+        "finished_at": { "type": "string", "format": "date-time" },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "deadline_secs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "state": { "enum": ["succeeded", "partial", "failed", "unavailable", "unverified", "cancelled"] },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "state", "duration_ms", "findings"],
+        "properties": {
+          "name": { "type": "string" },
+          "state": { "enum": ["completed", "failed", "timed_out", "skipped", "cancelled"] },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "findings": { "type": "integer", "minimum": 0 },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "severity", "status", "confidence"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "severity": { "enum": ["informational", "attention_recommended", "configuration_issue"] },
+          "status": { "enum": ["observed", "unavailable", "unverified"] },
+          "confidence": { "enum": ["high", "medium", "low"] },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["source", "observation"],
+              "properties": {
+                "source": { "type": "string" },
+                "observation": { "type": "string" }
+              }
+            }
+          },
+          "limitation": { "type": "string" },
+          "remediation_hints": { "type": "array", "items": { "type": "string" } },
+          "check": { "type": "string" },
+          "related_tool": { "type": "string" }
+        }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+      }
+    }
+  }
+}
