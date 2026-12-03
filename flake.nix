@@ -50,6 +50,19 @@
                 ${./docs/schema/examples/report-v1.json}
               touch "$out"
             '';
+          # Every shared QML component must compile and instantiate.
+          qml-components = pkgs.runCommand "privsec-ui-components"
+            {
+              nativeBuildInputs = [ pkgs.quickshell pkgs.coreutils pkgs.gnugrep ];
+              FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.material-symbols ]; };
+            } ''
+              export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
+              cp -r ${./quickshell} qs && chmod -R u+w qs
+              cd qs
+              bash ./run-qml-test.sh test-load.qml 60
+              bash ./run-qml-test.sh test-job.qml 60
+              touch "$out"
+            '';
           cli-smoke = pkgs.runCommand "privsec-tools-cli-smoke" { } ''
             ${nixpkgs.lib.concatMapStringsSep "\n" (name: "${tools.${name}}/bin/${name} --help > /dev/null") toolNames}
             touch "$out"
