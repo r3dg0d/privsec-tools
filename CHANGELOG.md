@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the engineering conventions (`docs/conventions.md`): CLI flags, exit codes, XDG storage and permissions, atomic writes, network consent, safety rules.
 - Add the shared `privsec.report/v1` envelope: specification (`docs/schema/privsec-report-v1.md`), JSON Schema, example, and a flake check that validates them.
 
 - Pin the existing Rust tool and Nix inputs in `flake.lock`.
