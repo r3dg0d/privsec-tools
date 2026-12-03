@@ -15,7 +15,7 @@ QT_QPA_PLATFORM=offscreen quickshell --no-color -p "$harness" >"$log" 2>&1 &
 pid=$!
 status=2
 for _ in $(seq $((limit * 10))); do
-  if grep -qE "ALL COMPONENTS LOADED|^.*qml: PASS" "$log"; then status=0; break; fi
+  if grep -qE "ALL COMPONENTS LOADED|qml: PASS" "$log"; then status=0; break; fi
   if grep -qE "FAILURE|qml: FAIL|Failed to load configuration" "$log"; then status=1; break; fi
   kill -0 "$pid" 2>/dev/null || break
   sleep 0.1

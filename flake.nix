@@ -29,6 +29,11 @@
         in toolPackages system // {
           # The default remains documentation; tools are selected explicitly.
           default = pkgs.writeTextDir "share/doc/privsec-tools/README.md" (builtins.readFile ./README.md);
+          # iNiR widget folders with the shared ui/ library bundled in.
+          # Install by linking into ~/.config/inir/widgets/<name>.
+          privsec-vpn-widget = pkgs.runCommand "privsec-vpn-widget" { } ''
+            bash ${./quickshell}/assemble.sh privsec-vpn "$out/share/inir/widgets/privsec-vpn" > /dev/null
+          '';
         });
 
       apps = forAllSystems (system: nixpkgs.lib.genAttrs toolNames (name: {
@@ -61,6 +66,8 @@
               cd qs
               bash ./run-qml-test.sh test-load.qml 60
               bash ./run-qml-test.sh test-job.qml 60
+              PATH=${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.gnused pkgs.bash ]}:$PATH \
+                bash ./tests/run-widget-test.sh privsec-vpn vpn-harness.qml
               touch "$out"
             '';
           cli-smoke = pkgs.runCommand "privsec-tools-cli-smoke" { } ''

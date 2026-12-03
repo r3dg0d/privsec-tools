@@ -1,0 +1,6 @@
+singleton VpnState 1.0 VpnState.qml
+VpnView 1.0 VpnView.qml
+VpnCard 1.0 VpnCard.qml
+VpnPanel 1.0 VpnPanel.qml
+VpnService 1.0 VpnService.qml
+VpnWidget 1.0 VpnWidget.qml
