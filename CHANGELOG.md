@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the PrivSec UI Quickshell component library (`quickshell/ui`, 27 components + `Ps` theme singleton bound live to iNiR's Appearance), a component gallery, and QML tests (component loading, `PsJob` outcome semantics) wired into `nix flake check`.
+
 - Pin the existing Rust tool and Nix inputs in `flake.lock`.
 - Check every tool package and installed help entrypoint; add native Linux x86-64/ARM64 CI.
 - Expose named apps, including the existing opsec-check audit CLI.
