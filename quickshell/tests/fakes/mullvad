@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "$*" >> "${FAKE_DIR:?}/mullvad.calls"
+exit 0

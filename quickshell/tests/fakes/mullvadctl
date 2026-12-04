@@ -1,0 +1,41 @@
+#!/bin/sh
+# Fake mullvadctl for widget tests. State lives in $FAKE_DIR.
+d="${FAKE_DIR:?}"
+echo "$*" >> "$d/mullvadctl.calls"
+status() {
+  exit_check=${1:-null}
+  cat <<JSON
+{"schema":"privsec.report/v1","tool":"mullvadctl","version":"0.2.0","state":"succeeded",
+ "operation":{"id":"t","kind":"status","started_at":"2026-12-03T10:00:00Z","finished_at":"2026-12-03T10:00:00Z","duration_ms":3},
+ "findings":[{"id":"vpn.state","check":"vpn","title":"Mullvad tunnel connected","severity":"informational","status":"observed","confidence":"high"},
+             {"id":"vpn.lockdown_off","check":"vpn","title":"Lockdown mode is off: traffic flows outside the tunnel when disconnected","severity":"attention_recommended","status":"observed","confidence":"high","remediation_hints":["Enable it with mullvad lockdown-mode set on"]}],
+ "limitations":[],
+ "details":{"tunnel":{"state":"connected","hostname":"se-got-wg-001","city":"Gothenburg","country":"Sweden","ipv4":"192.0.2.10","ipv6":null,"mullvad_exit_ip":true,"locked_down":false},
+  "features":{"lockdown_mode":false,"auto_connect":true,"lan_sharing":false,"quantum_resistance":"on","daita":true,"ipv6_in_tunnel":true,"custom_dns":false,"dns_blocking":["ads","trackers"],"relay":null,"unavailable":[]},
+  "dns":{"resolvers":["10.64.0.1"],"notes":[]},"exit_check":$exit_check,"recovery_pending":$(cat "$d/recovery" 2>/dev/null || echo false)}}
+JSON
+}
+case "$*" in
+  "--json status") status ;;
+  "--json check") status '{"ip":"198.51.100.20","mullvad_exit_ip":true,"source":"fake","error":null}' ;;
+  "--json relay")
+    cat <<'JSON'
+{"schema_version":1,"count":4,"unparsed_lines":0,
+ "countries":[{"code":"ch","name":"Switzerland","relays":1,"cities":[{"code":"zrh","name":"Zurich","relays":1}]},
+              {"code":"se","name":"Sweden","relays":3,"cities":[{"code":"got","name":"Gothenburg","relays":2},{"code":"sto","name":"Stockholm","relays":1}]}],
+ "relays":[
+  {"hostname":"ch-zrh-wg-001","country":"Switzerland","country_code":"ch","city":"Zurich","city_code":"zrh","provider":"31173","owned":true,"active":true,"favorite":false},
+  {"hostname":"se-got-wg-001","country":"Sweden","country_code":"se","city":"Gothenburg","city_code":"got","provider":"31173","owned":true,"active":true,"favorite":true},
+  {"hostname":"se-got-wg-002","country":"Sweden","country_code":"se","city":"Gothenburg","city_code":"got","provider":"31173","owned":true,"active":true,"favorite":false},
+  {"hostname":"se-sto-wg-201","country":"Sweden","country_code":"se","city":"Stockholm","city_code":"sto","provider":"DataPacket","owned":false,"active":true,"favorite":false}]}
+JSON
+    ;;
+  "--json relay favorites") printf '{"schema_version":1,"locations":[%s]}\n' "$(cat "$d/favs" 2>/dev/null)" ;;
+  "--json relay favorites --add "*) h=${5}; f=$(cat "$d/favs" 2>/dev/null); [ -n "$f" ] && f="$f,"; printf '%s"%s"' "$f" "$h" > "$d/favs"; printf '{"schema_version":1,"locations":[%s]}\n' "$(cat "$d/favs")" ;;
+  "--json relay favorites --remove "*) printf '' > "$d/favs"; printf '{"schema_version":1,"locations":[]}\n' ;;
+  "--json history --limit "*)
+    printf '{"schema_version":1,"entries":[{"time":"2026-12-03T09:59:00Z","kind":"state","state":"connected","relay":"se-got-wg-001","city":"Gothenburg"},{"time":"2026-12-03T09:58:40Z","kind":"action","state":"connect_requested"},{"time":"2026-12-02T21:10:00Z","kind":"state","state":"disconnected"}]}\n' ;;
+  "--json watch"*) printf '{"schema":"mullvadctl.event/v1","time":"2026-12-03T10:00:00Z","previous":null,"status":{"state":"connected"}}\n'; sleep 600 ;;
+  "--json restore") echo '{"verified":true}'; echo false > "$d/recovery" ;;
+  *) echo "fake mullvadctl: unsupported: $*" >&2; exit 64 ;;
+esac
