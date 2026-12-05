@@ -1,0 +1,6 @@
+singleton MacState 1.0 MacState.qml
+MacView 1.0 MacView.qml
+MacCard 1.0 MacCard.qml
+MacPanel 1.0 MacPanel.qml
+MacService 1.0 MacService.qml
+MacWidget 1.0 MacWidget.qml
