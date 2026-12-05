@@ -1,0 +1,31 @@
+#!/bin/sh
+# Fake dnscheck for widget tests (fixture data, documentation addresses).
+echo "$*" >> "${FAKE_DIR:?}/dnscheck.calls"
+case "$*" in
+  "--json status")
+    cat <<'JSON'
+{"schema_version":1,"tool":"dnscheck","version":"0.2.0","generated_at":"2026-12-04T10:00:00Z","attention":true,
+ "counts":{"informational":3,"attention_recommended":1,"configuration_issue":1,"unavailable":0},
+ "dns":{"schema_version":1,"resolver_manager":"systemd-resolved",
+   "links":[
+    {"ifname":"wg0-mullvad","kind":"wireguard","vpn":true,"up":true,"default_route_dns":true,"servers":[{"address":"10.64.0.1","family":"ipv4","class":"private","attribution":"vpn"}],"search_domains":[],"routing_domains":["."]},
+    {"ifname":"eth0","vpn":false,"up":true,"default_route_dns":true,"servers":[{"address":"192.0.2.53","family":"ipv4","class":"private","attribution":"dhcp"}],"search_domains":["lan.example"],"routing_domains":[]}],
+   "encryption":{"dot_configured":"off","doh":"not_inspected"},
+   "dnssec":{"configured":"allow-downgrade","validation_evidence":"unavailable"},
+   "vpn":{"vpn_links_up":["wg0-mullvad"],"vpn_links_with_dns":["wg0-mullvad"],"default_route_dns_links":["wg0-mullvad","eth0"]},
+   "connectivity":"full","addresses_redacted":true},
+ "findings":[
+  {"id":"dns.vpn.non_vpn_default_route","check":"dns","title":"A non-VPN link receives DNS queries while the VPN is up","severity":"configuration_issue","status":"observed","confidence":"high","evidence":[{"source":"resolvectl","observation":"eth0 DefaultRoute=yes"}],"remediation_hints":["Set DNSDefaultRoute=false for eth0 or let Mullvad manage DNS"]},
+  {"id":"dns.dot.off","check":"dns","title":"DNS-over-TLS is off","severity":"attention_recommended","status":"observed","confidence":"high"},
+  {"id":"dns.leak_resistance.not_established","check":"dns","title":"Configuration cannot prove DNS does not leak","severity":"informational","status":"observed","confidence":"high"}],
+ "last_checked_at":"2026-12-04T10:00:00Z",
+ "recent_changes":[{"at":"2026-12-04T09:30:00Z","changes":[{"kind":"link_added","ifname":"eth0","detail":"eth0 gained resolver 192.0.2.53","unexpected":true,"reason":"non-VPN resolver while VPN up"}]}],
+ "verification":{"schema_version":1},"history_recorded":false}
+JSON
+    exit 3 ;;
+  "--json route "*)
+    printf '{"schema_version":1,"resolver_manager":"systemd-resolved","decisions":[{"domain":"%s","mechanism":"unicast-dns","matched_domain":null,"scopes":[{"ifname":"wg0-mullvad","vpn":true,"servers":[{"address":"10.64.0.1"}]},{"ifname":"eth0","vpn":false,"servers":[{"address":"192.0.2.53"}]}],"uses_fallback":false,"notes":[]}],"addresses_redacted":true}\n' "$3" ;;
+  "--json latency")
+    printf '{"schema":"privsec.report/v1","tool":"dnscheck","version":"0.2.0","state":"succeeded","operation":{"id":"x","kind":"latency","started_at":"t","finished_at":"t"},"findings":[{"id":"dns.latency.measured","title":"Median 12 ms to 10.64.0.1","severity":"informational","status":"observed","confidence":"high"}],"limitations":[],"dns":{}}\n' ;;
+  *) echo "fake dnscheck: unsupported: $*" >&2; exit 64 ;;
+esac

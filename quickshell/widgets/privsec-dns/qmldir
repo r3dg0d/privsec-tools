@@ -1,0 +1,6 @@
+singleton DnsState 1.0 DnsState.qml
+DnsView 1.0 DnsView.qml
+DnsCard 1.0 DnsCard.qml
+DnsPanel 1.0 DnsPanel.qml
+DnsService 1.0 DnsService.qml
+DnsWidget 1.0 DnsWidget.qml
