@@ -30,10 +30,13 @@
           # The default remains documentation; tools are selected explicitly.
           default = pkgs.writeTextDir "share/doc/privsec-tools/README.md" (builtins.readFile ./README.md);
           # iNiR widget folders with the shared ui/ library bundled in.
-          # Install by linking into ~/.config/inir/widgets/<name>.
-          privsec-vpn-widget = pkgs.runCommand "privsec-vpn-widget" { } ''
-            bash ${./quickshell}/assemble.sh privsec-vpn "$out/share/inir/widgets/privsec-vpn" > /dev/null
+          # Install by linking share/inir/widgets/<name> into ~/.config/inir/widgets.
+        } // nixpkgs.lib.listToAttrs (map (w: {
+          name = "${w}-widget";
+          value = pkgs.runCommand "${w}-widget" { } ''
+            bash ${./quickshell}/assemble.sh ${w} "$out/share/inir/widgets/${w}" > /dev/null
           '';
+        }) [ "privsec-vpn" "privsec-dns" ]) // {
         });
 
       apps = forAllSystems (system: nixpkgs.lib.genAttrs toolNames (name: {
@@ -67,7 +70,7 @@
               bash ./run-qml-test.sh test-load.qml 60
               bash ./run-qml-test.sh test-job.qml 60
               PATH=${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.gnused pkgs.bash ]}:$PATH \
-                bash ./tests/run-widget-test.sh privsec-vpn vpn-harness.qml
+                bash ./tests/run-all-widgets.sh
               touch "$out"
             '';
           cli-smoke = pkgs.runCommand "privsec-tools-cli-smoke" { } ''
