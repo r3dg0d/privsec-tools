@@ -1,0 +1,20 @@
+#!/bin/sh
+# Fake macrandom for widget tests (locally administered fixture MACs).
+echo "$*" >> "${FAKE_DIR:?}/macrandom.calls"
+case "$*" in
+  "--json list")
+    cat <<'JSON'
+{"schema_version":2,"kind":"interfaces","backend":"network_manager","network_manager":true,"interfaces":[
+ {"name":"lo","kind":"loopback","skipped_by_default":true},
+ {"name":"wlan0","kind":"wifi","current_mac":"02:00:00:00:10:01","permanent_mac":"02:00:00:00:10:01","is_up":true,"connection_status":"connected","skipped_by_default":false,"differs_from_permanent":false,"original_mac_saved":true,"original_mac":"02:00:00:00:10:01","recovery_status":"none","recovery":null,
+  "nm":{"managed":true,"state":"connected","connection_id":"Home Wi-Fi","connection_uuid":"uuid-1","policy":"default"}}]}
+JSON
+    ;;
+  "--json policy show") printf '{"schema_version":2,"kind":"policies","network_manager":true,"connections":[{"connection_uuid":"uuid-1","connection_id":"Home Wi-Fi","device":"wlan0","active":true,"policy":"default","managed_by_macrandom":false,"original_value_saved":null}]}\n' ;;
+  "--json history --limit "*) printf '{"schema_version":1,"entries":[{"operation_id":"o1","at":"2026-12-04T09:00:00Z","operation":"randomize","outcome":"succeeded","items":[{"interface":"wlan0","result":"applied"}]}]}\n' ;;
+  "--json --dry-run randomize wlan0")
+    printf '{"schema_version":2,"kind":"plan","operation":"randomize","dry_run":true,"outcome":"preview","disruptive":true,"steps":[{"interface":"wlan0","from_mac":"02:00:00:00:10:01","to_mac":"02:00:00:00:aa:bb","was_up":true,"commands":["ip link set dev wlan0 down"]}],"nm_changes":[],"impact":[{"interface":"wlan0","connection_id":"Home Wi-Fi","will_drop":true,"reason":"the link goes down while the address changes"}],"privileged_commands":["ip link set dev wlan0 down","ip link set dev wlan0 address …","ip link set dev wlan0 up"],"polkit_commands":[],"warnings":[]}\n' ;;
+  "--json --yes randomize wlan0")
+    printf '{"schema_version":2,"kind":"result","operation":"randomize","operation_id":"o2","outcome":"succeeded","dry_run":false,"results":[{"interface":"wlan0","old_mac":"02:00:00:00:10:01","new_mac":"02:00:00:00:cc:dd","status":"applied","read_back_mac":"02:00:00:00:cc:dd","verified":true,"errors":[]}]}\n' ;;
+  *) echo "fake macrandom: unsupported: $*" >&2; exit 64 ;;
+esac
