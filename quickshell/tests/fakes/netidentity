@@ -1,0 +1,31 @@
+#!/bin/sh
+# Fake netidentity for widget tests (fixture data, documentation addresses).
+echo "$*" >> "${FAKE_DIR:?}/netidentity.calls"
+case "$*" in
+  "--json --offline status")
+    cat <<'JSON'
+{"schema_version":1,"kind":"netidentity.status","tool_version":"0.2.0","generated_at":"2026-12-04T10:00:00Z","offline":true,
+ "sections":{"interfaces":{"status":"ok"},"firewall":{"status":"failed","error":"ruleset not readable (usually needs root)"}},
+ "interfaces":[{"name":"lo","loopback":true,"up":true,"addresses":[]},
+   {"name":"eth0","up":true,"loopback":false,"tunnel":false,"mac_assign":"permanent","addresses":[{"family":"inet","address":"192.0.2.20","prefixlen":24,"temporary":false}]},
+   {"name":"wg0-mullvad","up":true,"loopback":false,"tunnel":true,"addresses":[{"family":"inet","address":"10.64.1.2","prefixlen":32,"temporary":false}]}],
+ "gateway":{"ipv4":"192.0.2.1","egress":{"ipv4":{"dev":"wg0-mullvad"},"ipv6":null}},
+ "public_ip":{"source":"live","status":"not_checked","address":null,"reason":"offline: --offline given"},
+ "vpn":{"active":true,"tunnels":["wg0-mullvad"],"mullvad":"connected"},
+ "dns":{"nameservers":["127.0.0.53"],"per_link":[{"link":"wg0-mullvad","servers":["10.64.0.1"]}]},
+ "listening":{"total":9,"non_loopback":2,"tcp":4,"udp":5,"mdns":true},
+ "history":{"count":2},"recent_events":[]}
+JSON
+    ;;
+  "--json --offline report")
+    printf '{"schema":"privsec.report/v1","tool":"netidentity","version":"0.2.0","state":"partial","operation":{"id":"x","kind":"report","started_at":"t","finished_at":"t"},"findings":[{"id":"netidentity.vpn.ipv6_bypass","title":"IPv6 traffic would leave outside the tunnel","severity":"configuration_issue","status":"observed","confidence":"medium"},{"id":"netidentity.firewall.unavailable","title":"Firewall ruleset not readable","severity":"attention_recommended","status":"unavailable","confidence":"high"}],"limitations":[]}\n' ;;
+  "--json history --limit "*)
+    printf '{"schema_version":1,"kind":"netidentity.history","total":2,"snapshots":[{"id":"s2","created_at":"2026-12-04T09:00:00Z","label":"after-vpn","vpn_active":true,"interfaces":3},{"id":"s1","created_at":"2026-12-04T08:00:00Z","label":"before-vpn","vpn_active":false,"interfaces":2}],"events":[]}\n' ;;
+  "--json --offline snapshot --label "*) printf '{"schema_version":2,"id":"s3"}\n' ;;
+  "--json compare s1 s2")
+    printf '{"schema_version":1,"kind":"netidentity.compare","before":{"id":"s1","created_at":"2026-12-04T08:00:00Z"},"after":{"id":"s2","created_at":"2026-12-04T09:00:00Z"},"changes":[{"category":"interface","kind":"added","subject":"wg0-mullvad","after":"wg0-mullvad"}],"not_compared":[{"section":"public_ip","reason":"not verified in both snapshots"}],"vpn":{"observations":["VPN went from inactive to active","IPv6 traffic would still leave via eth0 (not a tunnel) while a VPN is active"]}}\n' ;;
+  "--json watch --record")
+    printf '{"schema_version":1,"type":"started","at":"2026-12-04T10:00:00Z"}\n{"schema_version":1,"type":"change","at":"2026-12-04T10:00:01Z","change":{"category":"gateway","kind":"modified","subject":"default route","after":"via wg0-mullvad"}}\n'
+    sleep 600 ;;
+  *) echo "fake netidentity: unsupported: $*" >&2; exit 64 ;;
+esac

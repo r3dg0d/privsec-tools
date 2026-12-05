@@ -10,6 +10,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 |---|---|---|
 | `privsec-vpn` | `mullvadctl` ≥ 0.2, official `mullvad` CLI | `privsecVpn` (`open`, `close`, `toggle`, `refresh`, `status`) |
 | `privsec-dns` | `dnscheck` ≥ 0.2 | `privsecDns` (same functions) |
+| `privsec-net` | `netidentity` ≥ 0.2 | `privsecNet` (same functions) |
 
 ## Install (manual)
 
@@ -55,6 +56,21 @@ qs ipc -c inir call privsecVpn toggle
   is never presented as leak-proof.
 
 ![links](../../docs/screenshots/dns-links.png)
+
+## privsec-net
+
+- Always `--offline`: the widget never makes netidentity contact public-IP
+  services. A public IP is shown only when a saved snapshot verified it;
+  otherwise "not checked" with the reason.
+- Live updates are event-driven: `netidentity --json watch --record`
+  (kernel `ip monitor` events, debounced) refreshes the panel and records
+  changes; optional desktop notification per change.
+- Interfaces and addresses (redacted by default), egress/gateway, VPN, DNS,
+  listening-service summary, findings, change log, labelled snapshots and a
+  comparison of the latest two (including VPN before/after observations).
+  Sections netidentity could not read are shown as not checked.
+
+![overview](../../docs/screenshots/net-overview.png)
 
 ## Shell files
 
