@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the `privsec-net` widget (netidentity, offline-only; event-driven change log via `watch --record`, snapshots and comparison).
+
 - Add the `privsec-dns` widget (dnscheck: links, findings, changes, name-routing lookup, confirmed active checks), the shared `PsFindingsList` component, `tools/gen-widget-shell.py`, per-widget flake packages and `tests/run-all-widgets.sh`.
 
 - Add the `privsec-vpn` iNiR widget (Mullvad state, relays with search/country filter/favorites, findings, history, read-only Mullvad settings, explicit exit verification, confirmed location changes and session restore), `assemble.sh` packaging, `privsec-vpn-widget` flake output, and an offscreen behaviour test against fake backends.

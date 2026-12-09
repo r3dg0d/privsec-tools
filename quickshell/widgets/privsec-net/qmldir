@@ -1,0 +1,6 @@
+singleton NetState 1.0 NetState.qml
+NetView 1.0 NetView.qml
+NetCard 1.0 NetCard.qml
+NetPanel 1.0 NetPanel.qml
+NetService 1.0 NetService.qml
+NetWidget 1.0 NetWidget.qml
