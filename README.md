@@ -13,17 +13,17 @@ own — you do not need this repo.
 
 | Tool | Purpose | Language | GPU | Install | Version | Repo |
 |------|---------|----------|-----|---------|---------|------|
-| [macrandom](https://github.com/r3dg0d/macrandom) | MAC-address randomizer (NetworkManager-aware) | Rust | No | `cargo install --git https://github.com/r3dg0d/macrandom` | v0.1.0 | [link](https://github.com/r3dg0d/macrandom) |
-| [mullvadctl](https://github.com/r3dg0d/mullvadctl) | Companion helpers for official Mullvad CLI | Rust | No | `cargo install --git https://github.com/r3dg0d/mullvadctl` | v0.1.0 | [link](https://github.com/r3dg0d/mullvadctl) |
-| [fakeperson](https://github.com/r3dg0d/fakeperson) | Photorealistic fictional people + synthetic identities | Python | Optional (CUDA via `text2img`) | `pip install git+https://github.com/r3dg0d/fakeperson` | v0.1.0 | [link](https://github.com/r3dg0d/fakeperson) |
-| [deepfake](https://github.com/r3dg0d/deepfake) | Research/VFX face-swap CLI (AlphaFace wrapper) | Python | Recommended | `pip install git+https://github.com/r3dg0d/deepfake` | v0.2.1 | [link](https://github.com/r3dg0d/deepfake) |
-| [aivoice](https://github.com/r3dg0d/aivoice) | Real-time voice conversion (MeanVC2 wrapper) | Python | Recommended | `pip install git+https://github.com/r3dg0d/aivoice` | v0.3.0 | [link](https://github.com/r3dg0d/aivoice) |
-| [metaclean](https://github.com/r3dg0d/metaclean) | Metadata inspect / scrub | Rust | No | `cargo install --git https://github.com/r3dg0d/metaclean` | v0.1.0 | [link](https://github.com/r3dg0d/metaclean) |
-| [dnscheck](https://github.com/r3dg0d/dnscheck) | DNS privacy analyzer | Rust | No | `cargo install --git https://github.com/r3dg0d/dnscheck` | v0.1.0 | [link](https://github.com/r3dg0d/dnscheck) |
-| [netidentity](https://github.com/r3dg0d/netidentity) | Network identity snapshot / diff | Rust | No | `cargo install --git https://github.com/r3dg0d/netidentity` | v0.1.0 | [link](https://github.com/r3dg0d/netidentity) |
-| [fileshred](https://github.com/r3dg0d/fileshred) | Honest secure-delete (SSD/CoW aware) | Rust | No | `cargo install --git https://github.com/r3dg0d/fileshred` | v0.1.0 | [link](https://github.com/r3dg0d/fileshred) |
-| [browserprivacy](https://github.com/r3dg0d/browserprivacy) | Read-only browser privacy audit | Rust | No | `cargo install --git https://github.com/r3dg0d/browserprivacy` | v0.1.0 | [link](https://github.com/r3dg0d/browserprivacy) |
-| [opsec-check](https://github.com/r3dg0d/opsec-check) | Umbrella host OPSEC audit | Rust | No | `cargo install --git https://github.com/r3dg0d/opsec-check` | v0.1.0 | [link](https://github.com/r3dg0d/opsec-check) |
+| [macrandom](https://github.com/r3dg0d/macrandom) | MAC-address randomizer (NetworkManager-aware) | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/macrandom --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/macrandom/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/macrandom) |
+| [mullvadctl](https://github.com/r3dg0d/mullvadctl) | Companion helpers for official Mullvad CLI | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/mullvadctl --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/mullvadctl/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/mullvadctl) |
+| [fakeperson](https://github.com/r3dg0d/fakeperson) | Clearly-labelled synthetic characters and test data | Python | Optional | In development — not usable yet | — | [link](https://github.com/r3dg0d/fakeperson) |
+| [deepfake](https://github.com/r3dg0d/deepfake) | Research/VFX face-swap CLI (AlphaFace wrapper) | Python | Recommended | `pip install git+https://github.com/r3dg0d/deepfake` | v0.5.1rc6 (pre-release) | [link](https://github.com/r3dg0d/deepfake) |
+| [aivoice](https://github.com/r3dg0d/aivoice) | Local RVC v2 voice conversion (consented, disclosed audio) | Python | Recommended (CUDA) | In development — not usable yet | — | [link](https://github.com/r3dg0d/aivoice) |
+| [metaclean](https://github.com/r3dg0d/metaclean) | Metadata inspect / scrub | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/metaclean --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/metaclean/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/metaclean) |
+| [dnscheck](https://github.com/r3dg0d/dnscheck) | DNS privacy analyzer | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/dnscheck --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/dnscheck/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/dnscheck) |
+| [netidentity](https://github.com/r3dg0d/netidentity) | Network identity snapshot / diff | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/netidentity --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/netidentity/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/netidentity) |
+| [fileshred](https://github.com/r3dg0d/fileshred) | Honest secure-delete (SSD/CoW aware) | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/fileshred --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/fileshred/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/fileshred) |
+| [browserprivacy](https://github.com/r3dg0d/browserprivacy) | Read-only browser privacy audit | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/browserprivacy --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/browserprivacy/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/browserprivacy) |
+| [opsec-check](https://github.com/r3dg0d/opsec-check) | Umbrella host OPSEC audit | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/opsec-check --tag v0.3.0` or a [release binary](https://github.com/r3dg0d/opsec-check/releases/tag/v0.3.0) | v0.3.0 | [link](https://github.com/r3dg0d/opsec-check) |
 
 ## NixOS
 
@@ -91,6 +91,11 @@ and changing MAC addresses still goes through NetworkManager's own
 authorisation, exactly as when the CLI is used directly. Reload widgets in iNiR
 after switching.
 
+## Benchmarks
+
+Startup is about 1 ms for every Rust tool; see [docs/benchmarks.md](docs/benchmarks.md)
+for operation timings and `bench/run.sh` to reproduce them (generated inputs only).
+
 ## Package checks
 
 ```bash
@@ -115,21 +120,26 @@ update. Tool changes are made in the individual repositories first.
 
 ## AI / model note
 
-`fakeperson`, `deepfake`, and `aivoice` **never** silently download giant
-weights. Use each tool's `models list` / `models install … --yes` after
-reviewing upstream licenses.
+`fakeperson`, `deepfake`, and `aivoice` must **never** silently download large
+weights: models are fetched only after an explicit confirmation, and you should
+review upstream licenses first.
 
-- **fakeperson** prefers a local `text2img` (LLaDA-Image) service when present.
+- **fakeperson** (in development): clearly-labelled synthetic characters and
+  test data; optional portraits through a paid API only with an explicit
+  spending cap, and no forged identity documents.
 - **deepfake** wraps [AlphaFace](https://arxiv.org/abs/2601.16429) (MIT code; Drive weights undocumented — not redistributed).
-- **aivoice** wraps [MeanVC2](https://arxiv.org/abs/2606.09050) (HF weights; upstream LICENSE file gap documented in NOTICE).
+- **aivoice** (in development): local RVC v2 conversion; downloaded weights
+  are treated as untrusted and nothing is fetched without confirmation; no
+  impersonation of real people.
 
 Synthetic-media tools are framed for research, VFX, avatars, filmmaking, and
 **disclosed** synthetic media — not anonymity.
 
 ## Releases
 
-Release versions vary by repository. See each tool’s GitHub Releases for its
-current binaries or Python wheels/sdists; catalog versions are reviewed snapshots.
+Each tool is released from its own repository; Rust tools attach tested Linux
+x86-64 and ARM64 binaries with SHA-256 sums. This flake pins every tool input
+to its release tag; the catalog table lists the current versions.
 
 ## License
 
