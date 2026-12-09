@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add the `privsec` command (`list`, `doctor` as a `privsec.report/v1`, `status`, `refresh`, `open`, and dispatch to every tool by short or full name). Passive by design; 11 tests against fakes plus a schema check in `nix flake check`.
+- Add the `privsec-center` Control Center widget (one tile per tool with its widget's last status, honest unknown/not-installed states, "Check all" for the read-only widgets, one click to each tool's panel).
+- Add `homeManagerModules.default` (`programs.privsec`): selected tools, `privsec`, widgets pinned to tool store paths, Control Center and launcher entries; evaluated by the `hm-module` flake check.
+- `PsToolCard` places the status chip under the title on narrow tiles.
+- Update the tool inputs in `flake.lock` to their current `main` (opsec-check 0.3.0; serde_json advisory fixes).
+
 - Add the `privsec-opsec` widget (opsec-check ≥ 0.3 dashboard: counts without acknowledged findings, unknown never passed, baseline comparison, acknowledgements with note/expiry, history with baseline selection, audits only on demand).
 - Fix the browserprivacy test fake: it returned the whole command line as the `-o` path (`${*##…}` is per-argument in dash); the harness now checks the exact saved path.
 - Add the `privsec-meta` widget (metaclean studio: inspect on drop, policy picker, cleaned copies by default, confirmed in-place cleaning with backups, verification results, backup restore with dry-run preview).

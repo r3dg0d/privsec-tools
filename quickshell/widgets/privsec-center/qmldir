@@ -1,0 +1,6 @@
+singleton CenterState 1.0 CenterState.qml
+CenterView 1.0 CenterView.qml
+CenterCard 1.0 CenterCard.qml
+CenterPanel 1.0 CenterPanel.qml
+CenterService 1.0 CenterService.qml
+CenterWidget 1.0 CenterWidget.qml

@@ -45,6 +45,52 @@ it. `opsec-check` is the existing host-audit CLI; this repository adds no separa
 audit implementation. Python AI tools in the catalog are installed from their
 own repositories, not from this Nix package set.
 
+## The `privsec` command
+
+One entry point for the toolkit. It is deliberately passive: it never runs an
+audit, contacts the network, or calls anything that could ask for a password.
+
+```bash
+privsec list                  # tools, paths, versions, widgets
+privsec doctor                # installation check; --json gives a privsec.report/v1
+privsec status                # what each running widget last saw (iNiR IPC)
+privsec refresh               # ask the read-only widgets to re-read their tools
+privsec open [tool]           # open a tool's panel, or the Control Center
+privsec dns status            # run a tool: short (vpn dns net mac browser shred meta opsec) or full name
+privsec --json opsec audit    # a leading --json is passed on to the tool
+```
+
+Exit codes: 0 ok, 2 usage, 3 `doctor` found something to fix, 127 tool or
+widget not installed; when running a tool, that tool's own exit code.
+
+```bash
+nix run github:r3dg0d/privsec-tools#privsec -- doctor
+```
+
+## Home Manager
+
+```nix
+# flake inputs
+privsec-tools.url = "github:r3dg0d/privsec-tools";
+
+# home-manager configuration
+imports = [ inputs.privsec-tools.homeManagerModules.default ];
+programs.privsec = {
+  enable = true;
+  # tools = [ "dns" "net" "opsec" ];   # default: all eight
+  # widgets.enable = true;             # iNiR widgets + Control Center
+  # desktopEntries = true;             # launcher entries (privsec open …)
+};
+```
+
+Installs the selected tools and `privsec`, links each tool's iNiR widget and
+the Control Center into `~/.config/inir/widgets/` with the tool's absolute
+store path substituted, and adds launcher entries. It runs no tool, starts no
+service and needs no root. `mullvadctl` still needs the Mullvad app/daemon,
+and changing MAC addresses still goes through NetworkManager's own
+authorisation, exactly as when the CLI is used directly. Reload widgets in iNiR
+after switching.
+
 ## Package checks
 
 ```bash
