@@ -11,10 +11,12 @@ AbstractButton {
     property string status: "unknown"
     property string statusLabel: status
     property bool installed: true
+    // Narrow tiles put the status chip under the title so the title is not cut.
+    readonly property bool stacked: width > 0 && width < 300
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     implicitWidth: 220
-    implicitHeight: 76
+    implicitHeight: stacked && installed ? 96 : 76
     Accessible.role: Accessible.Button
     Accessible.name: title + ", " + statusLabel + (subtitle ? ", " + subtitle : "")
     opacity: installed ? 1 : 0.55
@@ -38,9 +40,10 @@ AbstractButton {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            PsText { text: card.title; font.weight: Font.DemiBold; Layout.fillWidth: true }
-            PsText { text: card.installed ? card.subtitle : "Not installed"; muted: true; font.pixelSize: Ps.textSmall; Layout.fillWidth: true }
+            PsText { text: card.title; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+            PsText { text: card.installed ? card.subtitle : "Not installed"; muted: true; font.pixelSize: Ps.textSmall; Layout.fillWidth: true; elide: Text.ElideRight }
+            PsStatusChip { status: card.status; label: card.statusLabel; compact: true; visible: card.installed && card.stacked; Layout.topMargin: 2 }
         }
-        PsStatusChip { status: card.status; label: card.statusLabel; compact: true; visible: card.installed }
+        PsStatusChip { status: card.status; label: card.statusLabel; compact: true; visible: card.installed && !card.stacked }
     }
 }

@@ -16,6 +16,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-shred` | `fileshred` ≥ 0.2 | `privsecShred` (same functions) |
 | `privsec-meta` | `metaclean` ≥ 0.2 | `privsecMeta` (same functions) |
 | `privsec-opsec` | `opsec-check` ≥ 0.3 | `privsecOpsec` (same functions) |
+| `privsec-center` | `privsec` (this repo) | `privsecCenter` (same functions) |
 
 ## Install (manual)
 
@@ -24,9 +25,10 @@ nix build .#privsec-vpn-widget
 ln -s "$(readlink -f result)/share/inir/widgets/privsec-vpn" ~/.config/inir/widgets/privsec-vpn
 ```
 
-then reload widgets in iNiR. A Home Manager module (planned) will do this
-declaratively and pin backend binaries to store paths through the
-`@mullvadctl@` placeholder in `VpnState.qml`.
+then reload widgets in iNiR. A widget installed this way finds its tool on
+`PATH`. The Home Manager module (see the top-level README) installs them
+declaratively instead and pins each widget to its tool's store path through
+the `@tool@` placeholder in its `*State.qml`.
 
 Open from a keybinding or launcher:
 
@@ -179,6 +181,26 @@ qs ipc -c inir call privsecVpn toggle
 
 ![findings](../../docs/screenshots/opsec-findings.png)
 ![history](../../docs/screenshots/opsec-history.png)
+
+## privsec-center
+
+The Control Center: one tile per tool with what that tool's widget last
+saw, gathered with `privsec --json list` and `privsec --json status` (IPC
+to the running widgets only — no tool is run to build the overview).
+
+- Tiles say **Not installed** (tool missing), **No widget** (CLI only) or
+  **Not checked** (widget has not looked yet). The overall state is "ok" only
+  when every installed widget positively reported ok; "To review" counts
+  issues + attention and is shown neutral while tools are unchecked.
+- **Check all** runs `privsec refresh`: the VPN, DNS, network, MAC, browser
+  and OPSEC widgets re-read their read-only status (OPSEC reads saved history;
+  it does not run an audit). Unreachable widgets are named. Status is collected
+  again a few seconds later, and every 15 s while the panel is open.
+- Clicking a tile runs `privsec open <tool>` and hands over to that tool's
+  panel, which has its own confirmations for anything that changes the system.
+
+![center](../../docs/screenshots/center-checked.png)
+![center unchecked](../../docs/screenshots/center-initial.png)
 
 ## Shell files
 

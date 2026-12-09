@@ -17,5 +17,6 @@ privsec-browser browser-harness.qml
 privsec-shred shred-harness.qml
 privsec-meta meta-harness.qml
 privsec-opsec opsec-harness.qml
+privsec-center center-harness.qml
 LIST
 exit $status

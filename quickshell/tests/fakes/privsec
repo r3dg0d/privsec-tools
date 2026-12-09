@@ -1,0 +1,35 @@
+#!/bin/sh
+# Fake `privsec` for the Control Center harness. Logs argv; state in $FAKE_DIR.
+echo "$*" >> "$FAKE_DIR/privsec.calls"
+row() { printf '{"name":"%s","short":"%s","description":"","path":%s,"version":%s,"widget":"privsec-%s","widget_installed":%s}' "$1" "$2" "$3" "$4" "$2" "$5"; }
+st() { printf '{"name":"%s","short":"%s","widget":"privsec-%s","summary":"%s","text":"%s"}' "$1" "$2" "$2" "$3" "$4"; }
+case "$*" in
+"--json list")
+  printf '{"kind":"privsec.tools","version":"0.1.0","tools":[%s,%s,%s,%s,%s,%s,%s,%s]}\n' \
+    "$(row mullvadctl vpn '"/bin/mullvadctl"' '"0.3.0"' true)" \
+    "$(row dnscheck dns '"/bin/dnscheck"' '"0.3.0"' true)" \
+    "$(row netidentity net '"/bin/netidentity"' '"0.3.0"' true)" \
+    "$(row macrandom mac '"/bin/macrandom"' '"0.3.0"' true)" \
+    "$(row browserprivacy browser null null false)" \
+    "$(row fileshred shred '"/bin/fileshred"' '"0.3.0"' true)" \
+    "$(row metaclean meta '"/bin/metaclean"' '"0.3.0"' false)" \
+    "$(row opsec-check opsec '"/bin/opsec-check"' '"0.3.0"' true)";;
+"--json status")
+  if [ -f "$FAKE_DIR/privsec.refreshed" ]; then
+    v="$(st mullvadctl vpn ok 'Connected · se-sto')"; n="$(st netidentity net ok 'Offline view ok')"
+    m="$(st macrandom mac attention '1 not randomized')"; o="$(st opsec-check opsec issue '1 issue')"
+  else
+    v="$(st mullvadctl vpn unknown '')"; n="$(st netidentity net unknown '')"
+    m="$(st macrandom mac unknown '')"; o="$(st opsec-check opsec unknown '')"
+  fi
+  printf '{"kind":"privsec.status","version":"0.1.0","widgets":[%s,%s,%s,%s,%s,%s,%s,%s]}\n' \
+    "$v" "$(st dnscheck dns ok 'DNS ok')" "$n" "$m" "$(st browserprivacy browser not_installed '')" \
+    "$(st fileshred shred ok 'Shred')" "$(st metaclean meta not_installed '')" "$o";;
+"--json refresh")
+  touch "$FAKE_DIR/privsec.refreshed"
+  echo '{"kind":"privsec.refresh","version":"0.1.0","widgets":[{"short":"vpn","requested":true,"error":""},{"short":"net","requested":false,"error":"no such target"}]}'
+  exit 1;;
+"open vpn") echo "privsec: could not open privsec-vpn: no such target" >&2; exit 1;;
+"open "*) exit 0;;
+*) echo "fake privsec: unsupported $*" >&2; exit 64;;
+esac
