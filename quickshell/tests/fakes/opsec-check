@@ -1,0 +1,61 @@
+#!/bin/sh
+# Fake opsec-check >= 0.3 for widget tests. Generic fixture findings; state in $FAKE_DIR.
+d=${FAKE_DIR:?}
+echo "$*" >> "$d/opsec-check.calls"
+touch "$d/opsec.acks"
+for last; do :; done
+base=$(cat "$d/opsec.baseline" 2>/dev/null || echo 20261201T090000.000Z-11)
+
+acks_json() {
+  out=
+  while IFS='|' read -r id note days; do
+    [ -n "$id" ] || continue
+    exp=null; [ -n "$days" ] && exp='"2027-03-08T00:00:00+00:00"'
+    out="$out${out:+,}{\"finding_id\":\"$id\",\"severity\":\"configuration_issue\",\"note\":\"$note\",\"acknowledged_at\":\"2026-12-08T10:00:00+00:00\",\"expires_at\":$exp}"
+  done < "$d/opsec.acks"
+  printf '[%s]' "$out"
+}
+report() { # $1 id, $2 state
+  cat <<JSON
+{"schema":"privsec.report/v1","operation":{"id":"$1","kind":"audit","started_at":"x","finished_at":"x","duration_ms":4200,"deadline_secs":60},
+ "state":"$2","checks":[{"name":"dns","state":"completed","duration_ms":10,"findings":1},{"name":"vpn","state":"completed","duration_ms":10,"findings":1},{"name":"firewall","state":"timed_out","duration_ms":60000,"findings":1},{"name":"hostname","state":"completed","duration_ms":1,"findings":1}],
+ "tool":"opsec-check","version":"0.3.0","generated_at":"x","hostname":"box",
+ "findings":[
+  {"id":"dns.links_default_route","check":"dns","severity":"configuration_issue","title":"LAN link is a DNS default route while the VPN is up","why_it_matters":"Queries may leave outside the tunnel.","detail":"link 3 has DefaultRoute=yes","status":"observed","confidence":"high","evidence":[{"source":"resolvectl status --no-ask-password","observation":"link 3: DefaultRoute=yes"}],"remediation_hints":["Set the VPN link as the only default DNS route."],"related_tool":"dnscheck"},
+  {"id":"vpn.lockdown","check":"vpn","severity":"attention_recommended","title":"Lockdown mode is off","why_it_matters":"Traffic can leak while the tunnel reconnects.","detail":"","status":"observed","confidence":"high","related_tool":"mullvadctl"},
+  {"id":"firewall.unavailable","check":"firewall","severity":"attention_recommended","title":"Firewall state could not be read","why_it_matters":"This check could not collect its evidence, so the result is unknown — not passed.","detail":"timed out","status":"unavailable","confidence":"high"},
+  {"id":"hostname.generic","check":"hostname","severity":"informational","title":"Hostname looks generic","why_it_matters":"Unique hostnames identify a machine on shared networks.","detail":"","status":"observed","confidence":"medium","acknowledgement":{"active":true,"note":"fine","acknowledged_at":"2026-12-01T00:00:00+00:00"}}],
+ "sibling_tools":[],"limitations":["Read-only local heuristics."],
+ "comparison":{"against":"baseline","reference_id":"$base","reference_started_at":"x","new":["vpn.lockdown"],"resolved":["mac.permanent_address"],"changed":[],"unchanged":3}}
+JSON
+}
+entry() { # id baseline
+  printf '{"id":"%s","started_at":"x","state":"partial","version":"0.3.0","counts":{"informational":0,"attention_recommended":2,"configuration_issue":1,"unavailable":1,"acknowledged":1},"baseline":%s}' "$1" "$2"
+}
+case "$*" in
+  "--json history list")
+    out=; for id in $(cat "$d/opsec.saved" 2>/dev/null) 20261205T090000.000Z-12 20261201T090000.000Z-11; do
+      b=false; [ "$id" = "$base" ] && b=true; out="$out${out:+,}$(entry "$id" $b)"; done
+    printf '{"schema_version":1,"kind":"opsec-check.history","baseline_id":"%s","entries":[%s]}\n' "$base" "$out" ;;
+  "--json history show latest") report "$(cat "$d/opsec.saved" 2>/dev/null | head -1 | grep . || echo 20261205T090000.000Z-12)" partial ;;
+  "--json history show "*) report "$last" partial ;;
+  "--json audit --save")
+    sed -i '1i 20261208T120000.000Z-13' "$d/opsec.saved" 2>/dev/null || echo 20261208T120000.000Z-13 > "$d/opsec.saved"
+    report 20261208T120000.000Z-13 partial; exit 3 ;;
+  "--json --dry-run audit")
+    trap 'report 20261208T130000.000Z-14 cancelled; exit 130' INT
+    sleep 20 & wait $!
+    report 20261208T130000.000Z-14 partial; exit 3 ;;
+  "--json ack list") printf '{"schema_version":1,"kind":"opsec-check.acks","acknowledgements":%s}\n' "$(acks_json)" ;;
+  "--json ack add dns.links_default_route"*)
+    note=; days=
+    for a in "$@"; do case "$a" in --note=*) note=${a#--note=} ;; --days=*) days=${a#--days=} ;; esac; done
+    echo "dns.links_default_route|$note|$days" >> "$d/opsec.acks"
+    printf '{"schema_version":1,"kind":"opsec-check.ack","added":{"finding_id":"dns.links_default_route"}}\n' ;;
+  "--json ack add "*) echo "error: finding is unavailable: its evidence was not observed, so it cannot be acknowledged" >&2; exit 1 ;;
+  "--json ack remove "*) id=$last; grep -v "^$id|" "$d/opsec.acks" > "$d/opsec.acks.n"; mv "$d/opsec.acks.n" "$d/opsec.acks"
+    printf '{"schema_version":1,"kind":"opsec-check.ack","removed":true,"finding_id":"%s"}\n' "$id" ;;
+  "--json baseline set "*) echo "$last" > "$d/opsec.baseline"; printf '{"schema_version":1,"kind":"opsec-check.baseline","baseline_id":"%s"}\n' "$last" ;;
+  "--json baseline clear") echo none > "$d/opsec.baseline"; printf '{"schema_version":1,"kind":"opsec-check.baseline","baseline_id":null}\n' ;;
+  *) echo "fake opsec-check: unsupported: $*" >&2; exit 64 ;;
+esac

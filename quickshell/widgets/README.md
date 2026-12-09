@@ -15,6 +15,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-browser` | `browserprivacy` ≥ 0.2 | `privsecBrowser` (same functions) |
 | `privsec-shred` | `fileshred` ≥ 0.2 | `privsecShred` (same functions) |
 | `privsec-meta` | `metaclean` ≥ 0.2 | `privsecMeta` (same functions) |
+| `privsec-opsec` | `opsec-check` ≥ 0.3 | `privsecOpsec` (same functions) |
 
 ## Install (manual)
 
@@ -155,6 +156,29 @@ qs ipc -c inir call privsecVpn toggle
 
 ![inspect](../../docs/screenshots/meta-inspect.png)
 ![backups](../../docs/screenshots/meta-backups.png)
+
+## privsec-opsec
+
+- Opening the panel only reads saved state (`opsec-check --json history
+  list`, `history show latest`, `ack list`). An audit runs only when you
+  press **Run audit**; *Keep in history* (`--save`) and *Skip sibling tools*
+  (`--dry-run`) are visible switches. Cancel sends SIGINT.
+- Counts of configuration issues / attention / info exclude acknowledged
+  findings; **Unknown** counts findings whose evidence was not observed.
+  Incomplete checks are called out as unknown, not passed. An empty review
+  list says it is not proof of privacy.
+- The comparison line shows new / gone / changed findings since the baseline
+  (or the previous report), and warns when a check did not complete.
+- **Acknowledge…** is offered only for observed, non-informational findings
+  on the newest saved report: optional note, expiry (30 / 90 / 365 days or
+  never). opsec-check refuses unavailable evidence. A new acknowledgement is
+  shown as pending until the next audit applies it; inactive ones show why
+  (expired, severity increased, evidence not observed).
+- **History**: saved reports with counts; view any of them, set or clear the
+  baseline.
+
+![findings](../../docs/screenshots/opsec-findings.png)
+![history](../../docs/screenshots/opsec-history.png)
 
 ## Shell files
 

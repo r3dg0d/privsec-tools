@@ -25,7 +25,7 @@ JSON
     printf '"permissions":{"defaults":[],"exceptions":[{"permission":"notifications","allowed":2,"blocked":1,"ask":0,"other":0},{"permission":"geolocation","allowed":0,"blocked":3,"ask":0,"other":0}],"sites":null,"unavailable":null},'
     printf '"policies":{"checked":[],"sources":[],"policies":[]},"storage":null,"suggestions":[],"notes":[]}]\n' ;;
   "--json --profile chromium/Default suggest --format policies-json"|"--json --profile chromium/Default suggest --format policies-json -o "*)
-    out=null; case "$*" in *" -o "*) out="\"${*##* -o }\"";; esac
+    out=null; for last; do :; done; case "$*" in *" -o "*) out="\"$last\"";; esac
     printf '{"schema_version":1,"format":"policies-json","family":"chromium","baseline":false,"profiles":["chromium/Default"],"changes":[{"check_id":"webrtc.ip_handling","title":"WebRTC IP handling","assessment":"weak","current":[],"setting":{"name":"WebRtcIPHandlingPolicy","value":"default_public_interface_only"},"reason":"Limit WebRTC."}],"content":"{\\n  \\"WebRtcIPHandlingPolicy\\": \\"default_public_interface_only\\"\\n}\\n","install_hints":["Copy to /etc/chromium/policies/managed/"],"written_to":%s,"dry_run":false}\n' "$out" ;;
   *) echo "fake browserprivacy: unsupported: $*" >&2; exit 64 ;;
 esac
