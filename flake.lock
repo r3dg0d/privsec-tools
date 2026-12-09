@@ -45,11 +45,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796785170,
-        "narHash": "sha256-3eXu5vT2kPzJ1a+j9OMGSilHW8BnKwr+7IO8MP0HYEk=",
+        "lastModified": 1796788682,
+        "narHash": "sha256-XzPXqxXspldtYSNSoY8GWFchWAgt6eWH7SaOWQ2hesA=",
         "owner": "r3dg0d",
         "repo": "fileshred",
-        "rev": "53f8dba5f4c93128c9b6f4e72fe9819cd6289fb6",
+        "rev": "b9de95d186512f9c6e283da4b6d6d3b40c4b6ac2",
         "type": "github"
       },
       "original": {
