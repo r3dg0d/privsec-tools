@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the `privsec-browser` widget (browserprivacy: per-profile setting counts, settings with sources and recommendations, extension access, permission counts without site names, policy/user.js suggestions saved only to a new file in Downloads).
 - Add the `privsec-mac` widget (macrandom: interface state, NetworkManager MAC policies, preview-then-confirm runtime and policy changes with read-back results).
 
 - Add the `privsec-net` widget (netidentity, offline-only; event-driven change log via `watch --record`, snapshots and comparison).
