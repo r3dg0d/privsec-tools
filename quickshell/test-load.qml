@@ -9,7 +9,7 @@ ShellRoot {
     id: root
     readonly property var names: [
         "PsText", "PsIcon", "PsButton", "PsIconButton", "PsStatusChip", "PsSectionHeader",
-        "PsCard", "PsToolCard", "PsSearchField", "PsDropdown", "PsProgressBar", "PsActivity",
+        "PsCard", "PsToolCard", "PsSearchField", "PsTextField", "PsDropdown", "PsProgressBar", "PsActivity",
         "PsMessage", "PsEmptyState", "PsConfirm", "PsDropArea", "PsSettingRow", "PsToggle",
         "PsSlider", "PsHistoryList", "PsMetric", "PsLevelMeter", "PsWaveform", "PsExpandable",
         "PsPlate", "PsHeader", "PsJob", "PsFindingsList"

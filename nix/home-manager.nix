@@ -25,6 +25,7 @@ let
     shred = { exe = "fileshred"; widget = "privsec-shred"; title = "Secure delete"; icon = "edit-delete"; };
     meta = { exe = "metaclean"; widget = "privsec-meta"; title = "Metadata studio"; icon = "image-x-generic"; };
     opsec = { exe = "opsec-check"; widget = "privsec-opsec"; title = "OPSEC audit"; icon = "security-high"; };
+    character = { exe = "fakeperson"; widget = "privsec-character"; title = "Character Studio"; icon = "user-identity"; };
   };
 
   toolPackage = short: cfg.toolPackages.${catalog.${short}.exe};

@@ -24,7 +24,8 @@ Scope {
         { short: "browser", icon: "travel_explore", title: "Browser privacy" },
         { short: "opsec", icon: "security", title: "OPSEC audit" },
         { short: "shred", icon: "delete_forever", title: "Secure delete" },
-        { short: "meta", icon: "image_search", title: "Metadata studio" }
+        { short: "meta", icon: "image_search", title: "Metadata studio" },
+        { short: "character", icon: "face", title: "Character Studio" }
     ]
 
     property bool shown: false

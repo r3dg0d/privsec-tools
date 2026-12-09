@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-09
+
+- Add the `privsec-character` Synthetic Character Studio widget for `fakeperson` (create, library, portrait with estimate and confirmation, settings); 19 harness checks.
+- Add `fakeperson` v0.1.0 to the package set, `privsec` (`character`), the Home Manager module and the Control Center.
+- Add the shared `PsTextField` component.
+
 ## 0.2.0 — 2026-12-09
 
 - Pin every tool input to its release tag (tools v0.2.0, opsec-check v0.3.0).

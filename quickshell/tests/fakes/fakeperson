@@ -1,0 +1,99 @@
+#!/bin/sh
+# Fake `fakeperson` for the Character Studio harness (state in $FAKE_DIR/fp).
+exec python3 - "$@" <<'PY'
+import json, os, signal, struct, sys, time, zlib
+D = os.environ["FAKE_DIR"]; S = os.path.join(D, "fp"); os.makedirs(S, exist_ok=True)
+DATA = os.path.join(S, "data")
+argv = sys.argv[1:]
+with open(os.path.join(D, "fakeperson.calls"), "a") as f: f.write(" ".join(argv) + "\n")
+def load(n, d):
+    try: return json.load(open(os.path.join(S, n)))
+    except Exception: return d
+def save(n, v): json.dump(v, open(os.path.join(S, n), "w"))
+def out(kind, **kw): print(json.dumps({"kind": "fakeperson." + kind, "version": "0.1.0", **kw})); sys.exit(0)
+def err(msg, rc=3): print(json.dumps({"kind": "fakeperson.error", "code": "refused", "message": msg})); sys.exit(rc)
+chars = load("chars.json", []); spent = load("spent.json", 0.0)
+a = [x for x in argv if x != "--json"]
+def opt(name, d=None): return a[a.index(name) + 1] if name in a else d
+def find(cid):
+    for c in chars:
+        if c["id"].startswith(cid): return c
+    err("no character " + cid, 2)
+NAMES = ["Clara Holloway", "Owen Brennan", "Iris Whitlock", "Marcus Carver", "Nora Ashby"]
+def png():
+    def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    raw = b"".join(b"\0" + bytes([90, 140, 200]) * 3 for _ in range(4))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 3, 4, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+cmd = a[0]
+if cmd == "config":
+    out("config", config_file="/home/u/.config/fakeperson/config.toml", secrets_file="/home/u/.config/fakeperson/secrets.env",
+        data_dir=DATA, keys_present=["FAL_KEY", "FNG_API_KEY"], settings={"fal": {"spend_limit_usd": 10.0, "default_model": None}})
+if cmd == "quota":
+    out("quota", fng={"configured": True, "identities_free_remaining": 97, "identities_free_per_day": 100, "credit_balance": 0},
+        fal={"configured": True, "spent": spent, "limit": 10.0, "balance": None})
+if cmd == "options":
+    out("options", countries=[{"code": "us", "name": "United States", "states": []}, {"code": "gb", "name": "United Kingdom", "states": []}],
+        name_sets=[{"code": "american", "name": "American"}, {"code": "england-wales", "name": "England/Wales"}])
+if cmd == "identity":
+    n = int(opt("-n", "1")); seed = opt("--seed")
+    new = []
+    for i in range(n):
+        k = len(chars) + i
+        first, last = NAMES[k % len(NAMES)].split()
+        cid = "%08x-0000-4000-8000-%012x" % (k + 1, k + 1)
+        prof = {"id": cid, "provider": "fng", "seed": seed, "country": opt("--country", "us"), "locale": opt("--name-set", "american"),
+                "name": {"first": first, "last": last, "full": first + " " + last}, "gender": "female", "birthday": "1990-04-12", "age": 36,
+                "address": {"street": "4100 Elm Street", "city": "Springfield", "state": "IL", "postal_code": "62701", "country_code": "US", "lines": ["4100 Elm Street", "Springfield, IL 62701"], "district": None},
+                "email": first.lower() + "." + last.lower() + "@example.org", "phone": {"number": "(217) 555-01%02d" % k, "country_code": "+1", "reserved_range": "NANP 555-0100..0199"},
+                "username": first.lower() + str(k), "occupation": "Archivist", "company": "Brightview", "bio": "%s grew up in Springfield. (Fictional character.)" % first if "--bio" in a else None,
+                "notes": [], "attribution": [{"source": "Fake Name Generator, https://www.fakenamegenerator.com/", "license": "CC-BY-4.0"}]}
+        new.append({"id": cid, "profile": prof, "description": "", "tags": [opt("--tag")] if opt("--tag") else [], "favorite": False, "portraits": [], "synthetic": True})
+    chars += new; save("chars.json", chars)
+    out("identities", saved=True, count=n, characters=new, quota=None)
+if cmd == "library":
+    act = a[1]
+    if act == "list": out("library", characters=chars)
+    if act == "export":
+        path = opt("-o"); out("export", path=path, count=len(chars), format=opt("--format"))
+    c = find(a[2])
+    if act == "favorite": c["favorite"] = a[3] == "on"
+    if act == "tag":
+        if opt("--add") and opt("--add") not in c["tags"]: c["tags"].append(opt("--add"))
+        if opt("--remove"): c["tags"] = [t for t in c["tags"] if t != opt("--remove")]
+    if act == "delete":
+        if "--yes" not in a: err("needs --yes")
+        chars = [x for x in chars if x["id"] != c["id"]]; save("chars.json", chars); out("deleted", id=c["id"], path="/x")
+    save("chars.json", chars); out("character", **c)
+if cmd == "bio":
+    c = find(a[1]); c["profile"]["bio"] = "New fictional biography."; save("chars.json", chars); out("bio", id=c["id"], bio=c["profile"]["bio"])
+if cmd == "models":
+    if a[1] == "search":
+        out("models", models=[{"endpoint_id": "fal-ai/flux/schnell", "name": "FLUX.1 [schnell]", "category": "text-to-image", "license_type": "commercial", "description": "", "status": "active"},
+                              {"endpoint_id": "fal-ai/flux/dev", "name": "FLUX.1 [dev]", "category": "text-to-image", "license_type": "research", "description": "", "status": "active"}], next_cursor=None)
+    out("model", schema={"endpoint_id": a[2], "size_param": "image_size", "accepts_reference_image": False, "output_has_images": True,
+                         "params": [{"name": "prompt", "types": ["string"], "required": True}, {"name": "image_size", "types": ["object", "string"], "enum": ["square_hd", "portrait_4_3", "landscape_4_3"], "accepts_size_object": True},
+                                    {"name": "num_images", "types": ["integer"], "minimum": 1, "maximum": 4, "default": 1}, {"name": "seed", "types": ["integer"]}]},
+        price={"endpoint_id": a[2], "unit_price": 0.003, "unit": "megapixels", "currency": "USD"}, price_error=None)
+if cmd == "portrait":
+    c = find(a[1])
+    est = {"cost": 0.003, "currency": "USD", "units": 1, "unit": "megapixels", "unit_price": 0.003, "basis": "1 image(s) x 1 MP (768x1024, rounded up)"}
+    if "--estimate" in a:
+        out("estimate", model=opt("--model"), input={}, estimate=est, spent=spent, limit=10.0, remaining_after=round(10 - spent - 0.003, 6))
+    if "--yes" not in a: err("paid job needs approval")
+    def ev(kind, pos=None): print(json.dumps({"event": kind, "request_id": "r1", "queue_position": pos, "elapsed_s": 0}), file=sys.stderr, flush=True)
+    ev("submitted", 2); ev("queued", 2)
+    try:
+        time.sleep(3 if opt("--seed") == "999" else 0.2)
+    except KeyboardInterrupt:
+        ev("cancel_requested")
+        out("portrait", id=c["id"], state="cancelled", request_id="r1", error=None, error_type=None, charged="no", estimate=est, spent=spent, limit=10.0, portraits=[], paths=[], inference_time_s=None)
+    ev("running"); ev("completed")
+    pdir = os.path.join(DATA, "library", c["id"], "portraits"); os.makedirs(pdir, exist_ok=True)
+    name = "%03d-abc.png" % (len(c["portraits"]) + 1); path = os.path.join(pdir, name)
+    open(path, "wb").write(png())
+    p = {"file": "portraits/" + name, "model": opt("--model"), "prompt": "x", "seed": 7, "params": {}, "request_id": "r1", "created_at": "2026-12-09T00:00:00Z",
+         "content_type": "image/png", "sha256": "0", "labelled": True, "estimated_cost": 0.003, "width": 3, "height": 4, "source_url": None}
+    c["portraits"].append(p); spent = round(spent + 0.003, 6); save("chars.json", chars); save("spent.json", spent)
+    out("portrait", id=c["id"], state="succeeded", request_id="r1", error=None, error_type=None, charged="estimated", estimate=est, spent=spent, limit=10.0, portraits=[p], paths=[path], inference_time_s=0.7)
+err("fake: unsupported " + " ".join(argv), 64)
+PY

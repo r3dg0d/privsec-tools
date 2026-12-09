@@ -1,0 +1,6 @@
+singleton CharacterState 1.0 CharacterState.qml
+CharacterView 1.0 CharacterView.qml
+CharacterCard 1.0 CharacterCard.qml
+CharacterPanel 1.0 CharacterPanel.qml
+CharacterService 1.0 CharacterService.qml
+CharacterWidget 1.0 CharacterWidget.qml

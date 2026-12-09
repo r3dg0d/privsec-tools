@@ -11,6 +11,7 @@
     metaclean.url = "github:r3dg0d/metaclean/v0.2.0";
     browserprivacy.url = "github:r3dg0d/browserprivacy/v0.2.0";
     opsec-check.url = "github:r3dg0d/opsec-check/v0.3.0";
+    fakeperson.url = "github:r3dg0d/fakeperson/v0.1.0";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:
@@ -20,6 +21,7 @@
       toolNames = [
         "macrandom" "mullvadctl" "dnscheck" "netidentity"
         "fileshred" "metaclean" "browserprivacy" "opsec-check"
+        "fakeperson"
       ];
       toolPackages = system: nixpkgs.lib.genAttrs toolNames
         (name: inputs.${name}.packages.${system}.default);
@@ -42,7 +44,7 @@
           value = pkgs.runCommand "${w}-widget" { } ''
             bash ${./quickshell}/assemble.sh ${w} "$out/share/inir/widgets/${w}" > /dev/null
           '';
-        }) [ "privsec-vpn" "privsec-dns" "privsec-net" "privsec-mac" "privsec-browser" "privsec-shred" "privsec-meta" "privsec-opsec" "privsec-center" ]) // {
+        }) [ "privsec-vpn" "privsec-dns" "privsec-net" "privsec-mac" "privsec-browser" "privsec-shred" "privsec-meta" "privsec-opsec" "privsec-center" "privsec-character" ]) // {
         });
 
       apps = forAllSystems (system: nixpkgs.lib.genAttrs (toolNames ++ [ "privsec" ]) (name: {
@@ -71,7 +73,7 @@
           # Every shared QML component must compile and instantiate.
           qml-components = pkgs.runCommand "privsec-ui-components"
             {
-              nativeBuildInputs = [ pkgs.quickshell pkgs.coreutils pkgs.gnugrep ];
+              nativeBuildInputs = [ pkgs.quickshell pkgs.coreutils pkgs.gnugrep pkgs.python3 ];
               FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.material-symbols ]; };
             } ''
               export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
@@ -79,7 +81,7 @@
               cd qs
               bash ./run-qml-test.sh test-load.qml 60
               bash ./run-qml-test.sh test-job.qml 60
-              PATH=${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.gnused pkgs.bash ]}:$PATH \
+              PATH=${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.gnused pkgs.bash pkgs.python3 ]}:$PATH \
                 bash ./tests/run-all-widgets.sh
               touch "$out"
             '';
@@ -118,9 +120,9 @@
                 test -f ${f.source}/widget.json
                 if grep -rnE '"@[a-z-]+@"' ${f.source}/*.qml; then echo "unsubstituted placeholder in ${n}"; exit 1; fi
               '') files)}
-              test ${toString (builtins.length (builtins.attrNames files))} -eq 9
-              test ${toString (builtins.length (builtins.attrNames eval.config.xdg.desktopEntries))} -eq 9
-              test ${toString (builtins.length eval.config.home.packages)} -eq 9
+              test ${toString (builtins.length (builtins.attrNames files))} -eq 10
+              test ${toString (builtins.length (builtins.attrNames eval.config.xdg.desktopEntries))} -eq 10
+              test ${toString (builtins.length eval.config.home.packages)} -eq 10
               touch "$out"
             '';
           cli-smoke = pkgs.runCommand "privsec-tools-cli-smoke" { } ''
