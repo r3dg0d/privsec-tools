@@ -12,7 +12,7 @@ ShellRoot {
         "PsCard", "PsToolCard", "PsSearchField", "PsDropdown", "PsProgressBar", "PsActivity",
         "PsMessage", "PsEmptyState", "PsConfirm", "PsDropArea", "PsSettingRow", "PsToggle",
         "PsSlider", "PsHistoryList", "PsMetric", "PsLevelMeter", "PsWaveform", "PsExpandable",
-        "PsPlate", "PsHeader", "PsJob"
+        "PsPlate", "PsHeader", "PsJob", "PsFindingsList"
     ]
     Item { id: host }
     Component.onCompleted: {

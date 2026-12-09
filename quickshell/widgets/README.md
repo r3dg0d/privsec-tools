@@ -9,6 +9,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | widget | backend | IPC target |
 |---|---|---|
 | `privsec-vpn` | `mullvadctl` ≥ 0.2, official `mullvad` CLI | `privsecVpn` (`open`, `close`, `toggle`, `refresh`, `status`) |
+| `privsec-dns` | `dnscheck` ≥ 0.2 | `privsecDns` (same functions) |
 
 ## Install (manual)
 
@@ -41,10 +42,31 @@ qs ipc -c inir call privsecVpn toggle
 ![relays](../../docs/screenshots/vpn-relays.png)
 ![findings](../../docs/screenshots/vpn-findings.png)
 
+## privsec-dns
+
+- Passive data only by default: `dnscheck --json status` when the panel
+  opens or on refresh (no DNS queries, no polling).
+- Shows resolver manager, configured DoT and DNSSEC (with whether validation
+  was actually observed), VPN DNS routing, per-link resolvers, findings,
+  recorded configuration changes, and a "which resolver handles this name"
+  lookup that uses no network.
+- Latency, leak test and DNSSEC verification send queries and run only after
+  a confirmation that says who is contacted. A correct-looking configuration
+  is never presented as leak-proof.
+
+![links](../../docs/screenshots/dns-links.png)
+
+## Shell files
+
+`tools/gen-widget-shell.py` generates the identical iNiR layer (Card,
+Service, Panel, Widget, qmldir, widget.json) for each widget; State and View
+are hand-written.
+
 ## Testing
 
 ```bash
 tests/run-widget-test.sh privsec-vpn vpn-harness.qml [screenshot-dir]
+tests/run-all-widgets.sh            # every widget harness
 ```
 
 Runs the real `VpnState`/`VpnView` offscreen against fake `mullvadctl` and
