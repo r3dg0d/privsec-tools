@@ -1,0 +1,6 @@
+singleton OpsecState 1.0 OpsecState.qml
+OpsecView 1.0 OpsecView.qml
+OpsecCard 1.0 OpsecCard.qml
+OpsecPanel 1.0 OpsecPanel.qml
+OpsecService 1.0 OpsecService.qml
+OpsecWidget 1.0 OpsecWidget.qml

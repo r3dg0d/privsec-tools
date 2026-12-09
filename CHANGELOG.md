@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the `privsec-opsec` widget (opsec-check ≥ 0.3 dashboard: counts without acknowledged findings, unknown never passed, baseline comparison, acknowledgements with note/expiry, history with baseline selection, audits only on demand).
+- Fix the browserprivacy test fake: it returned the whole command line as the `-o` path (`${*##…}` is per-argument in dash); the harness now checks the exact saved path.
 - Add the `privsec-meta` widget (metaclean studio: inspect on drop, policy picker, cleaned copies by default, confirmed in-place cleaning with backups, verification results, backup restore with dry-run preview).
 - Add the `privsec-shred` widget (fileshred: drag-and-drop staging, read-only preview, typed confirmation bound to the preview token, JSON-lines progress, SIGINT cancel, honest per-file outcomes).
 - Widget test runner enables job control so backends do not inherit SIGINT as ignored.

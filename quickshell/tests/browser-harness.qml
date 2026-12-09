@@ -43,7 +43,7 @@ ShellRoot {
                 shot("browser-suggest"); BrowserState.saveSuggestion(); break
             case 6:
                 root.check("save writes a new Downloads file via -o, no --force", /suggest --format policies-json -o .*\/Downloads\/browserprivacy-chromium_Default-.*policies\.json/.test(root.calls()) && root.calls().indexOf("--force") < 0)
-                root.check("saved notice shown", BrowserState.notice.startsWith("Saved to "))
+                root.check("saved notice names the written file", /^Saved to \/.*\/Downloads\/browserprivacy-chromium_Default-.*policies\.json$/.test(BrowserState.notice))
                 BrowserState.selectBrowser("firefox"); break
             case 7:
                 root.check("browser with no profiles clears selection", BrowserState.profileId === "" && BrowserState.audit === null)
