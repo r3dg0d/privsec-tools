@@ -17,6 +17,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-meta` | `metaclean` ≥ 0.2 | `privsecMeta` (same functions) |
 | `privsec-opsec` | `opsec-check` ≥ 0.3 | `privsecOpsec` (same functions) |
 | `privsec-center` | `privsec` (this repo) | `privsecCenter` (same functions) |
+| `privsec-character` | `fakeperson` ≥ 0.1 | `privsecCharacter` (same functions) |
 
 ## Install (manual)
 
@@ -201,6 +202,35 @@ to the running widgets only — no tool is run to build the overview).
 
 ![center](../../docs/screenshots/center-checked.png)
 ![center unchecked](../../docs/screenshots/center-initial.png)
+
+## privsec-character
+
+The Synthetic Character Studio for `fakeperson`. Every action is a
+`fakeperson --json` command; the widget never reads API keys.
+
+- **Create**: country and name set (from Fake Name Generator's own option
+  list), gender, age range, count (1–100), seed, tag, biography. Profiles are
+  saved to the library straight away and shown as previews with **Discard
+  these** (previewing and then saving separately would spend free identities
+  twice). Without a Fake Name Generator key the offline provider is used and
+  the panel says so. Header pills show free identities left today and fal.ai
+  spend against the limit.
+- **Library**: search, favourites, JSON/CSV export to a new file in
+  `~/Downloads`; detail view with portrait gallery, profile fields (reserved
+  email and phone ranges named), biography, tags, attribution, and delete
+  behind a confirmation.
+- **Portrait**: fal.ai model browser, the chosen model's own size /
+  aspect-ratio / image-count / seed options and published price, **Estimate
+  cost** first, then a confirmation with the estimate and the budget left.
+  Progress comes from `--progress`; Cancel sends SIGINT and the result says
+  whether fal.ai charged. Nothing paid runs without both the estimate and
+  the confirmation, and fakeperson itself refuses jobs over the limit.
+- **Settings**: which keys are configured (never their values), the limit,
+  file locations and data attribution.
+
+![create](../../docs/screenshots/character-create.png)
+![library](../../docs/screenshots/character-detail.png)
+![portrait](../../docs/screenshots/character-portrait-confirm.png)
 
 ## Shell files
 

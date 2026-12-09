@@ -8,4 +8,5 @@ The Nix package set exposes these eight Rust tools on x86-64 and ARM64 Linux:
 `browserprivacy`, and `opsec-check`. Exact source revisions are in `flake.lock`;
 they can include maintenance commits newer than the published release tag.
 
-The Python tools `fakeperson`, `deepfake`, and `aivoice` are catalog entries only.
+`fakeperson` (Python) is also packaged here, pinned to its release tag, with the
+Character Studio widget. `deepfake` and `aivoice` are catalog entries only.

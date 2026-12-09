@@ -12,7 +12,7 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 CLI = HERE / "privsec.py"
 TOOLS = ["mullvadctl", "dnscheck", "netidentity", "macrandom",
-         "browserprivacy", "fileshred", "metaclean", "opsec-check"]
+         "browserprivacy", "fileshred", "metaclean", "opsec-check", "fakeperson"]
 
 FAKE_TOOL = """#!/bin/sh
 echo "$0 $*" >> "$FAKE_DIR/calls"
@@ -103,7 +103,7 @@ class PrivsecTest(unittest.TestCase):
 
     def test_doctor_all_installed_is_ok(self):
         self.install(*TOOLS, widgets=[f"privsec-{w}" for w in
-                                      ["vpn", "dns", "net", "mac", "browser", "shred", "meta", "opsec"]])
+                                      ["vpn", "dns", "net", "mac", "browser", "shred", "meta", "opsec", "character"]])
         code, out, _ = self.run_cli("doctor")
         self.assertEqual(code, 0, out)
         self.assertIn("all tools installed", out)

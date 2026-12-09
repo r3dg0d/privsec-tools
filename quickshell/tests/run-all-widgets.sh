@@ -18,5 +18,6 @@ privsec-shred shred-harness.qml
 privsec-meta meta-harness.qml
 privsec-opsec opsec-harness.qml
 privsec-center center-harness.qml
+privsec-character character-harness.qml
 LIST
 exit $status

@@ -15,7 +15,7 @@ own — you do not need this repo.
 |------|---------|----------|-----|---------|---------|------|
 | [macrandom](https://github.com/r3dg0d/macrandom) | MAC-address randomizer (NetworkManager-aware) | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/macrandom --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/macrandom/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/macrandom) |
 | [mullvadctl](https://github.com/r3dg0d/mullvadctl) | Companion helpers for official Mullvad CLI | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/mullvadctl --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/mullvadctl/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/mullvadctl) |
-| [fakeperson](https://github.com/r3dg0d/fakeperson) | Clearly-labelled synthetic characters and test data | Python | Optional | In development — not usable yet | — | [link](https://github.com/r3dg0d/fakeperson) |
+| [fakeperson](https://github.com/r3dg0d/fakeperson) | Clearly-labelled synthetic characters and test data (Fake Name Generator, fal.ai portraits with a spending limit) | Python | No (portraits via fal.ai) | `nix run github:r3dg0d/fakeperson/v0.1.0` or `pip install git+https://github.com/r3dg0d/fakeperson@v0.1.0` | v0.1.0 | [link](https://github.com/r3dg0d/fakeperson) |
 | [deepfake](https://github.com/r3dg0d/deepfake) | Research/VFX face-swap CLI (AlphaFace wrapper) | Python | Recommended | `pip install git+https://github.com/r3dg0d/deepfake` | v0.5.1rc6 (pre-release) | [link](https://github.com/r3dg0d/deepfake) |
 | [aivoice](https://github.com/r3dg0d/aivoice) | Local RVC v2 voice conversion (consented, disclosed audio) | Python | Recommended (CUDA) | In development — not usable yet | — | [link](https://github.com/r3dg0d/aivoice) |
 | [metaclean](https://github.com/r3dg0d/metaclean) | Metadata inspect / scrub | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/metaclean --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/metaclean/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/metaclean) |
@@ -124,9 +124,10 @@ update. Tool changes are made in the individual repositories first.
 weights: models are fetched only after an explicit confirmation, and you should
 review upstream licenses first.
 
-- **fakeperson** (in development): clearly-labelled synthetic characters and
-  test data; optional portraits through a paid API only with an explicit
-  spending cap, and no forged identity documents.
+- **fakeperson**: clearly-labelled synthetic characters and test data;
+  portraits through fal.ai only with a configured spending limit and per-job
+  approval; no financial data, no identity documents, non-contactable contact
+  details. Local image generation is not included yet.
 - **deepfake** wraps [AlphaFace](https://arxiv.org/abs/2601.16429) (MIT code; Drive weights undocumented — not redistributed).
 - **aivoice** (in development): local RVC v2 conversion; downloaded weights
   are treated as untrusted and nothing is fetched without confirmation; no

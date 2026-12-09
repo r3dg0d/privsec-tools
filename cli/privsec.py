@@ -35,12 +35,14 @@ TOOLS = [
     ("shred", "fileshred", "privsec-shred", "privsecShred", "Careful file deletion"),
     ("meta", "metaclean", "privsec-meta", "privsecMeta", "File metadata inspection and removal"),
     ("opsec", "opsec-check", "privsec-opsec", "privsecOpsec", "Aggregated OPSEC audit"),
+    ("character", "fakeperson", "privsec-character", "privsecCharacter", "Synthetic fictional characters and test data"),
 ]
 CENTER = ("center", None, "privsec-center", "privsecCenter", "PrivSec Control Center")
 COMMANDS = ("list", "doctor", "status", "refresh", "open", "help", "version")
 # Widgets whose refresh() only re-runs read-only status commands. fileshred and
 # metaclean act on files the user picks, so there is nothing to refresh.
 REFRESHABLE = ("vpn", "dns", "net", "mac", "browser", "opsec")
+# Not refreshed: the character studio's refresh contacts Fake Name Generator for quota.
 
 EXIT_OK, EXIT_USAGE, EXIT_ATTENTION, EXIT_NOT_FOUND = 0, 2, 3, 127
 VERSION_TIMEOUT = 5

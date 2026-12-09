@@ -8,6 +8,7 @@ PsSectionHeader 1.0 PsSectionHeader.qml
 PsCard 1.0 PsCard.qml
 PsToolCard 1.0 PsToolCard.qml
 PsSearchField 1.0 PsSearchField.qml
+PsTextField 1.0 PsTextField.qml
 PsDropdown 1.0 PsDropdown.qml
 PsProgressBar 1.0 PsProgressBar.qml
 PsActivity 1.0 PsActivity.qml
