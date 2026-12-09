@@ -14,6 +14,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-mac` | `macrandom` ≥ 0.2 | `privsecMac` (same functions) |
 | `privsec-browser` | `browserprivacy` ≥ 0.2 | `privsecBrowser` (same functions) |
 | `privsec-shred` | `fileshred` ≥ 0.2 | `privsecShred` (same functions) |
+| `privsec-meta` | `metaclean` ≥ 0.2 | `privsecMeta` (same functions) |
 
 ## Install (manual)
 
@@ -132,6 +133,28 @@ qs ipc -c inir call privsecVpn toggle
 
 ![preview](../../docs/screenshots/shred-preview.png)
 ![confirm](../../docs/screenshots/shred-confirm.png)
+
+## privsec-meta
+
+- Dropping files only **stages and inspects** them
+  (`metaclean --json inspect -p POLICY -- FILES`): format, dimensions,
+  metadata categories with what the policy removes / keeps / never removes
+  (document content), embedded previews, and the field values (shown only in
+  the panel).
+- Policy picker from `metaclean --json policies`.
+- **Clean** (default) writes `<name>.cleaned.<ext>` beside each original;
+  metaclean never overwrites an existing output. **Replace (keep backup)**
+  runs `--in-place` only after a confirmation; a backup is always kept
+  (`--no-backup` and `--force` are never passed).
+- Results show the output path, the re-scan and integrity/content
+  verification, before → after per category, and the backup id. Unsupported
+  or failed files say their metadata state is unknown.
+- **Backups** lists backups with integrity checks (`--verify`); restore is
+  previewed with `--dry-run`, then confirmed. A refused restore (for example,
+  the file changed after cleaning) is shown, never forced.
+
+![inspect](../../docs/screenshots/meta-inspect.png)
+![backups](../../docs/screenshots/meta-backups.png)
 
 ## Shell files
 

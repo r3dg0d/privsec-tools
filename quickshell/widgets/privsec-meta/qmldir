@@ -1,0 +1,6 @@
+singleton MetaState 1.0 MetaState.qml
+MetaView 1.0 MetaView.qml
+MetaCard 1.0 MetaCard.qml
+MetaPanel 1.0 MetaPanel.qml
+MetaService 1.0 MetaService.qml
+MetaWidget 1.0 MetaWidget.qml
