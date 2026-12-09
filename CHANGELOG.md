@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the `privsec-mac` widget (macrandom: interface state, NetworkManager MAC policies, preview-then-confirm runtime and policy changes with read-back results).
+
 - Add the `privsec-net` widget (netidentity, offline-only; event-driven change log via `watch --record`, snapshots and comparison).
 
 - Add the `privsec-dns` widget (dnscheck: links, findings, changes, name-routing lookup, confirmed active checks), the shared `PsFindingsList` component, `tools/gen-widget-shell.py`, per-widget flake packages and `tests/run-all-widgets.sh`.

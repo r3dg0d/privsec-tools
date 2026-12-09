@@ -11,6 +11,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-vpn` | `mullvadctl` ≥ 0.2, official `mullvad` CLI | `privsecVpn` (`open`, `close`, `toggle`, `refresh`, `status`) |
 | `privsec-dns` | `dnscheck` ≥ 0.2 | `privsecDns` (same functions) |
 | `privsec-net` | `netidentity` ≥ 0.2 | `privsecNet` (same functions) |
+| `privsec-mac` | `macrandom` ≥ 0.2 | `privsecMac` (same functions) |
 
 ## Install (manual)
 
@@ -71,6 +72,21 @@ qs ipc -c inir call privsecVpn toggle
   Sections netidentity could not read are shown as not checked.
 
 ![overview](../../docs/screenshots/net-overview.png)
+
+## privsec-mac
+
+- Read-only by default: `macrandom --json list | policy show | history`.
+- Every change is previewed with `--dry-run` first: which connections will
+  drop, the address change (an example — a fresh address is generated on
+  apply), and exactly which commands need CAP_NET_ADMIN or NetworkManager
+  /polkit authorisation. Nothing runs until **Apply**; then the same command
+  runs with `--yes`.
+- Results show what macrandom read back (verified or not); an interrupted or
+  unverified change is surfaced with a restore recommendation.
+- Runtime changes need CAP_NET_ADMIN: without macrandom's `privilege_helper`
+  the result is a clear "permission denied", never a fake success.
+
+![preview](../../docs/screenshots/mac-preview.png)
 
 ## Shell files
 

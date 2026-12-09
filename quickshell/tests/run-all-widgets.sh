@@ -12,5 +12,6 @@ done <<'LIST'
 privsec-vpn vpn-harness.qml
 privsec-dns dns-harness.qml
 privsec-net net-harness.qml
+privsec-mac mac-harness.qml
 LIST
 exit $status
