@@ -11,6 +11,9 @@ harness=$1
 limit=${2:-30}
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
+# Job control: otherwise the background job (and every backend it spawns)
+# inherits SIGINT as ignored, and cancel-by-SIGINT cannot be tested.
+set -m 2>/dev/null || true
 QT_QPA_PLATFORM=offscreen quickshell --no-color -p "$harness" >"$log" 2>&1 &
 pid=$!
 status=2

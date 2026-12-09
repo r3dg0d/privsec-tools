@@ -1,0 +1,61 @@
+#!/bin/sh
+# Fake fileshred for widget tests. Fixture paths only; touches no files.
+echo "$*" >> "${FAKE_DIR:?}/fileshred.calls"
+mode=auto; phase=; token=; paths=; seen=
+for a in "$@"; do
+  if [ -n "$seen" ]; then paths="$paths $a"; continue; fi
+  case "$a" in
+    --) seen=1 ;;
+    --preview-json) phase=preview ;;
+    --yes) phase=result ;;
+    --i-understand) mode=ack ;;
+    --unlink-only) mode=unlink ;;
+    --confirm-token) token=next ;;
+    *) [ "$token" = next ] && token=$a ;;
+  esac
+done
+[ -n "$phase" ] || { echo "fake fileshred: unsupported: $*" >&2; exit 64; }
+expected="tok-$mode"
+if [ "$phase" = result ] && [ "$token" != "$expected" ]; then
+  echo "fake fileshred: wrong token" >&2; exit 64
+fi
+case "$paths" in *changed.txt*) changed=1 ;; *) changed= ;; esac
+case "$paths" in *big.iso*) slow=1 ;; *) slow= ;; esac
+cancelled=false
+if [ -n "$slow" ] && [ "$phase" = result ]; then
+  trap 'cancelled=true' INT
+  echo '{"event":"file_started","index":0,"path":"/home/user/big.iso","plan":"overwrite_then_unlink","size_bytes":4294967296}' >&2
+  echo '{"event":"pass_completed","index":0,"pass":1,"passes":3}' >&2
+  sleep 20 & wait $!
+  kill $! 2>/dev/null
+fi
+i=0; total=0; act=0; blk=0; bytes=0; out=; ok=0; refused=0; ns=0
+for p in $paths; do
+  case "$p" in
+    */report.pdf|*/changed.txt) size=48213; fs=ext4; mp=/; cls=hdd-traditional; med=hdd; plan=overwrite_then_unlink; blocked=null; lim='[]' ;;
+    */big.iso) size=4294967296; fs=ext4; mp=/; cls=hdd-traditional; med=hdd; plan=overwrite_then_unlink; blocked=null; lim='[]' ;;
+    */notes.txt) size=1200; fs=btrfs; mp=/home; cls=cow-filesystem; med=ssd; lim='["Copy-on-write: old versions of the data can remain in other extents or snapshots."]'
+       if [ $mode = auto ]; then plan=none; blocked='{"code":"needs_acknowledgement","message":"Overwriting is not meaningful on this storage; acknowledge to unlink only."}'; else plan=unlink; blocked=null; fi ;;
+    *) size=0; fs=null; mp=null; cls=unknown; med=unknown; plan=none; blocked='{"code":"not_found","message":"does not exist"}'; lim='[]' ;;
+  esac
+  [ "$mode" = unlink ] && [ "$blocked" = null ] && plan=unlink
+  total=$((total+1)); bytes=$((bytes+size))
+  if [ "$blocked" = null ]; then act=$((act+1)); else blk=$((blk+1)); fi
+  if [ "$phase" = preview ]; then outcome=planned; res=null; msg="preview only"
+  elif [ -n "$changed" ]; then outcome=not_started; res=null; msg="file changed since the preview"; ns=$((ns+1))
+  elif [ "$blocked" != null ]; then outcome=refused; res=null; msg="blocked"; refused=$((refused+1))
+  elif [ "$cancelled" = true ]; then outcome=overwrite_incomplete; res='{"overwrite":{"status":"incomplete","passes_completed":1,"reason":"cancelled"},"unlinked":false}'; msg="stopped by cancel; not unlinked"
+  elif [ "$plan" = unlink ]; then outcome=unlinked; res='{"overwrite":{"status":"skipped","reason":"unlink only"},"unlinked":true}'; msg="unlinked (no overwrite)"; ok=$((ok+1))
+  else outcome=overwritten_and_unlinked; res='{"overwrite":{"status":"completed","passes":3,"bytes_per_pass":'$size'},"unlinked":true}'; msg="3 passes written and synced, then unlinked"; ok=$((ok+1)); fi
+  [ "$fs" = null ] && fsj=null || fsj="\"$fs\""; [ "$mp" = null ] && mpj=null || mpj="\"$mp\""
+  out="$out${out:+,}{\"index\":$i,\"path\":\"$p\",\"size_bytes\":$size,\"filesystem_type\":$fsj,\"mount_point\":$mpj,\"storage_class\":\"$cls\",\"plan\":\"$plan\",\"blocked\":$blocked,\"limitations\":$lim,\"outcome\":\"$outcome\",\"result\":$res,\"message\":\"$msg\",\"duration_ms\":null,\"inspection\":{\"storage\":{\"medium\":\"$med\",\"copy_on_write\":$([ $fs = btrfs ] && echo true || echo false),\"encryption\":{\"block_layer\":\"not_detected\"},\"snapshots\":{\"possible\":$([ $fs = btrfs ] && echo true || echo false)}}}}"
+  i=$((i+1))
+done
+if [ "$phase" = preview ]; then exitc=0; msg="preview only: nothing was changed"
+elif [ "$cancelled" = true ]; then exitc=130; msg="cancelled"
+elif [ $((ns+refused)) -gt 0 ]; then exitc=3; msg="some files were not deleted"
+else exitc=0; msg="all files deleted (physical erasure not guaranteed)"; fi
+[ "$phase" = result ] && echo '{"event":"batch_finished","cancelled":'$cancelled'}' >&2
+printf '{"schema_version":3,"kind":"fileshred.delete","phase":"%s","tool_version":"0.2.0","confirm_token":"%s","confirmed":%s,"cancelled":%s,"dry_run":false,"guaranteed_physical_erasure":false,"settings":{"passes":3,"pattern":"cycle"},"files":[%s],"summary":{"files_total":%d,"actionable":%d,"blocked":%d,"outcomes":{"not_started":%d},"bytes_total":%d,"bytes_overwritten":0,"duration_ms":3,"filesystems":[]},"guidance":["Full-disk encryption is the reliable protection on SSDs and copy-on-write filesystems."],"exit_code":%d,"message":"%s"}\n' \
+  "$phase" "$expected" "$([ "$phase" = result ] && echo true || echo false)" "$cancelled" "$out" $total $act $blk $ns $bytes $exitc "$msg"
+exit $([ "$phase" = preview ] && echo 0 || echo $exitc)

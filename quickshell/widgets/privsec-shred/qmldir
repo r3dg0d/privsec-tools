@@ -1,0 +1,6 @@
+singleton ShredState 1.0 ShredState.qml
+ShredView 1.0 ShredView.qml
+ShredCard 1.0 ShredCard.qml
+ShredPanel 1.0 ShredPanel.qml
+ShredService 1.0 ShredService.qml
+ShredWidget 1.0 ShredWidget.qml
