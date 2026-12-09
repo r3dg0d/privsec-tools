@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-09
 
+- Pin every tool input to its release tag (tools v0.2.0, opsec-check v0.3.0).
+- Catalog table: current versions, tag-pinned `cargo install` and release binaries; fakeperson and aivoice marked in development; deepfake's current pre-release.
+- Add `bench/run.sh` (reproducible, safe benchmarks on generated inputs) and `docs/benchmarks.md`.
 - Add the `privsec` command (`list`, `doctor` as a `privsec.report/v1`, `status`, `refresh`, `open`, and dispatch to every tool by short or full name). Passive by design; 11 tests against fakes plus a schema check in `nix flake check`.
 - Add the `privsec-center` Control Center widget (one tile per tool with its widget's last status, honest unknown/not-installed states, "Check all" for the read-only widgets, one click to each tool's panel).
 - Add `homeManagerModules.default` (`programs.privsec`): selected tools, `privsec`, widgets pinned to tool store paths, Control Center and launcher entries; evaluated by the `hm-module` flake check.

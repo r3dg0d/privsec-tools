@@ -3,14 +3,14 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    macrandom.url = "github:r3dg0d/macrandom";
-    mullvadctl.url = "github:r3dg0d/mullvadctl";
-    dnscheck.url = "github:r3dg0d/dnscheck";
-    netidentity.url = "github:r3dg0d/netidentity";
-    fileshred.url = "github:r3dg0d/fileshred";
-    metaclean.url = "github:r3dg0d/metaclean";
-    browserprivacy.url = "github:r3dg0d/browserprivacy";
-    opsec-check.url = "github:r3dg0d/opsec-check";
+    macrandom.url = "github:r3dg0d/macrandom/v0.2.0";
+    mullvadctl.url = "github:r3dg0d/mullvadctl/v0.2.0";
+    dnscheck.url = "github:r3dg0d/dnscheck/v0.2.0";
+    netidentity.url = "github:r3dg0d/netidentity/v0.2.0";
+    fileshred.url = "github:r3dg0d/fileshred/v0.2.0";
+    metaclean.url = "github:r3dg0d/metaclean/v0.2.0";
+    browserprivacy.url = "github:r3dg0d/browserprivacy/v0.2.0";
+    opsec-check.url = "github:r3dg0d/opsec-check/v0.3.0";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:
