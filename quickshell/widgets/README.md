@@ -13,6 +13,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-net` | `netidentity` ≥ 0.2 | `privsecNet` (same functions) |
 | `privsec-mac` | `macrandom` ≥ 0.2 | `privsecMac` (same functions) |
 | `privsec-browser` | `browserprivacy` ≥ 0.2 | `privsecBrowser` (same functions) |
+| `privsec-shred` | `fileshred` ≥ 0.2 | `privsecShred` (same functions) |
 
 ## Install (manual)
 
@@ -106,6 +107,31 @@ qs ipc -c inir call privsecVpn toggle
 
 ![settings](../../docs/screenshots/browser-settings.png)
 ![extensions](../../docs/screenshots/browser-extensions.png)
+
+## privsec-shred
+
+- Dropping files (or typing a full path) only **stages** them. Directories,
+  relative paths and duplicates are never added; at most 256 files.
+- Every change to the list or mode runs a read-only preview
+  (`fileshred delete --preview-json [--i-understand|--unlink-only] -- FILES`):
+  size, filesystem, storage class, plan, blocked reasons, limitations, and
+  the medium / encryption / copy-on-write details for each file.
+- Modes: *Recommended* (fileshred refuses where overwriting is not
+  meaningful), *Acknowledge limits* (`--i-understand`: unlink only on SSD /
+  CoW), *Unlink only*. `--force` and `--allow-hardlinked` are deliberately
+  CLI-only.
+- **Delete** opens a confirmation listing every file and its plan; you must
+  type `delete`. It then runs the same command with
+  `--json --yes --confirm-token <preview token> --progress-jsonl`. If any
+  file or setting changed since the preview, fileshred deletes nothing and
+  the widget shows the new preview.
+- Progress comes from fileshred's JSON-lines events. **Cancel** sends SIGINT
+  (same as Ctrl+C): the current file stops at the next chunk and is reported
+  `overwrite_incomplete`, not unlinked.
+- Results show each file's real outcome. Physical erasure is never claimed.
+
+![preview](../../docs/screenshots/shred-preview.png)
+![confirm](../../docs/screenshots/shred-confirm.png)
 
 ## Shell files
 
