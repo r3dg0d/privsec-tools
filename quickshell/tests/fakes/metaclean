@@ -1,0 +1,45 @@
+#!/bin/sh
+# Fake metaclean for widget tests. Fixture data only; reads and writes no files.
+echo "$*" >> "${FAKE_DIR:?}/metaclean.calls"
+POL='{"name":"share-online","keep_color_profile":true,"keep_orientation":true,"overrides":[]}'
+inplace=; paths=; seen=
+for a in "$@"; do
+  if [ -n "$seen" ]; then paths="$paths $a"; continue; fi
+  case "$a" in --) seen=1 ;; --in-place) inplace=1 ;; esac
+done
+case "$*" in
+  "--json policies")
+    printf '{"schema_version":1,"default":"share-online","toggles":[],"policies":[{"name":"share-online","description":"Remove identifying metadata; keep colour profile and orientation.","source":"builtin","keep_color_profile":true,"keep_orientation":true},{"name":"strict","description":"Remove everything removable.","source":"builtin","keep_color_profile":false,"keep_orientation":false}],"legacy_overrides":[]}\n' ;;
+  "--json inspect -p "*)
+    out=; n=0
+    for p in $paths; do
+      case "$p" in
+        *.jpg) f='{"path":"'$p'","status":"inspected","error":null,"kind":"jpeg","tool":"builtin","size":204800,"sha256":"x","media":{"mime":"image/jpeg","width":4000,"height":3000},"categories":[{"category":"gps","disposition":"remove","count":4},{"category":"camera","disposition":"remove","count":3},{"category":"color_profile","disposition":"keep","count":1}],"fields":[{"key":"GPSLatitude","value":"0.0000","category":"gps"},{"key":"Make","value":"ExampleCam","category":"camera"}],"thumbnails":[{"location":"EXIF IFD1 thumbnail","format":"jpeg","bytes":5120,"width":160,"height":120,"removed_by_scrub":true}],"plan":{"would_remove":7,"would_keep":1,"content":0}}' ;;
+        *.pdf) f='{"path":"'$p'","status":"inspected","error":null,"kind":"pdf","tool":"builtin","size":51200,"sha256":"y","media":{"mime":"application/pdf","pages":2},"categories":[{"category":"author","disposition":"remove","count":1},{"category":"content","disposition":"content","count":1}],"fields":[{"key":"Author","value":"Example Author","category":"author"}],"thumbnails":[],"plan":{"would_remove":1,"would_keep":0,"content":1}}' ;;
+        *) f='{"path":"'$p'","status":"unsupported","error":"no inspector for this format","kind":null,"tool":null,"size":10,"media":null,"categories":[],"fields":[],"thumbnails":[],"plan":null}' ;;
+      esac
+      out="$out${out:+,}$f"; n=$((n+1))
+    done
+    printf '{"schema_version":2,"tool":"metaclean","version":"0.2.0","policy":%s,"summary":{"files":%d,"inspected":%d,"with_removable_metadata":2,"with_thumbnails":1},"files":[%s]}\n' "$POL" $n $n "$out" ;;
+  "--json --progress scrub -p "*)
+    out=; i=0; total=$(echo $paths | wc -w)
+    for p in $paths; do
+      i=$((i+1))
+      case "$p" in *.jpg) ext=jpg ;; *.pdf) ext=pdf ;; *) ext=bin ;; esac
+      stem=${p%.*}
+      if [ -n "$inplace" ]; then o='"'$p'"'; b='"/home/user/.local/state/metaclean/backups/x.bak"'; bid='"'$(basename "$p")'.20261208T100000.aaaaaa.bak"'; else o='"'$stem'.cleaned.'$ext'"'; b=null; bid=null; fi
+      oc=cleaned; [ $ext = bin ] && { oc=unsupported; o=null; b=null; bid=null; }
+      out="$out${out:+,}{\"source\":\"$p\",\"kind\":\"$ext\",\"tool\":\"builtin\",\"outcome\":\"$oc\",\"output\":$o,\"backup\":$b,\"backup_id\":$bid,\"in_place\":$([ -n "$inplace" ] && echo true || echo false),\"found\":[],\"remaining\":[],\"kept\":[],\"categories\":[{\"category\":\"gps\",\"disposition\":\"remove\",\"before\":4,\"after\":0}],\"thumbnails\":[],\"verification\":{\"method\":\"builtin_rescan\",\"rescanned\":true,\"integrity\":{\"check\":\"image_decode\",\"passed\":true},\"content\":{\"method\":\"decoded_pixels\",\"result\":\"identical\"},\"remaining\":0,\"thumbnails_remaining\":0},\"error\":null,\"verified\":true,\"dry_run\":false}"
+      echo '{"schema_version":1,"event":"progress","command":"scrub","index":'$i',"total":'$total',"path":"'$p'","status":"'$oc'"}' >&2
+    done
+    printf '{"schema_version":1,"tool":"metaclean","version":"0.2.0","dry_run":false,"policy":%s,"output_dir":null,"summary":{"cleaned":%d,"partially_cleaned":0,"unchanged":0,"unsupported":%d,"failed":0,"cancelled":0,"planned":0},"results":[%s]}\n' "$POL" $((total-$(echo "$paths" | tr ' ' '\n' | grep -c '\.xyz$'))) $(echo "$paths" | tr ' ' '\n' | grep -c '\.xyz$') "$out" ;;
+  "--json backups list --verify")
+    printf '{"schema_version":1,"backup_dir":"/home/user/.local/state/metaclean/backups","retention":{"keep_count":50,"max_age_days":90},"verified":true,"backups":[{"id":"photo.jpg.20261208T100000.aaaaaa.bak","path":"/x","size":204800,"created_at":"2026-12-08T10:00:00Z","legacy":false,"original_path":"/home/user/photo.jpg","integrity":"ok","original_state":"cleaned_output"},{"id":"old.jpg.bak","path":"/y","size":100,"created_at":"2026-11-01T10:00:00Z","legacy":false,"original_path":"/home/user/old.jpg","integrity":"ok","original_state":"modified"}]}\n' ;;
+  "--json --dry-run backups restore photo.jpg.20261208T100000.aaaaaa.bak")
+    printf '{"schema_version":1,"id":"photo.jpg.20261208T100000.aaaaaa.bak","target":"/home/user/photo.jpg","outcome":"planned","replaced_cleaned_output":true,"verified":false,"detail":"would replace the cleaned file with the original"}\n' ;;
+  "--json backups restore photo.jpg.20261208T100000.aaaaaa.bak")
+    printf '{"schema_version":1,"id":"photo.jpg.20261208T100000.aaaaaa.bak","target":"/home/user/photo.jpg","outcome":"restored","replaced_cleaned_output":true,"verified":true,"detail":"restored"}\n' ;;
+  "--json --dry-run backups restore old.jpg.bak")
+    printf '{"schema_version":1,"id":"old.jpg.bak","target":"/home/user/old.jpg","outcome":"refused","replaced_cleaned_output":false,"verified":false,"detail":"the file was modified after cleaning; restore with --to"}\n'; exit 3 ;;
+  *) echo "fake metaclean: unsupported: $*" >&2; exit 64 ;;
+esac

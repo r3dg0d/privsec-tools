@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the `privsec-meta` widget (metaclean studio: inspect on drop, policy picker, cleaned copies by default, confirmed in-place cleaning with backups, verification results, backup restore with dry-run preview).
 - Add the `privsec-shred` widget (fileshred: drag-and-drop staging, read-only preview, typed confirmation bound to the preview token, JSON-lines progress, SIGINT cancel, honest per-file outcomes).
 - Widget test runner enables job control so backends do not inherit SIGINT as ignored.
 - Add the `privsec-browser` widget (browserprivacy: per-profile setting counts, settings with sources and recommendations, extension access, permission counts without site names, policy/user.js suggestions saved only to a new file in Downloads).

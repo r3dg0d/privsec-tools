@@ -36,7 +36,7 @@
           value = pkgs.runCommand "${w}-widget" { } ''
             bash ${./quickshell}/assemble.sh ${w} "$out/share/inir/widgets/${w}" > /dev/null
           '';
-        }) [ "privsec-vpn" "privsec-dns" "privsec-net" "privsec-mac" "privsec-browser" "privsec-shred" ]) // {
+        }) [ "privsec-vpn" "privsec-dns" "privsec-net" "privsec-mac" "privsec-browser" "privsec-shred" "privsec-meta" ]) // {
         });
 
       apps = forAllSystems (system: nixpkgs.lib.genAttrs toolNames (name: {
