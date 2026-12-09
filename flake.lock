@@ -208,11 +208,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796785183,
-        "narHash": "sha256-CwvvWXyHfAr7mIrSAT215yw1XSvVWDkCpKNYB3ICREk=",
+        "lastModified": 1796790459,
+        "narHash": "sha256-yCgODQQb86A40X/sx+jVcilwYFViF+fLaln+iIwlp1A=",
         "owner": "r3dg0d",
         "repo": "macrandom",
-        "rev": "8dc0bc5b39ed4ffe18ac6a6c9fd848ed29be9d49",
+        "rev": "45e757a7fe15a384518f3ac13ae2d27f94d44d10",
         "type": "github"
       },
       "original": {
@@ -228,11 +228,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796785165,
-        "narHash": "sha256-gow4Yh7qYMWasz+XLHTYoz4OEWOcZ9S6qwxUerBnwbo=",
+        "lastModified": 1796790403,
+        "narHash": "sha256-/3XX3HJCs3g42J7NkEFJ2tDhIqkH9QHN7z5g5i9XYTA=",
         "owner": "r3dg0d",
         "repo": "metaclean",
-        "rev": "a7407cd0343da531f77f0c8ea83b731795d7f6df",
+        "rev": "9496010165b8c47d973a8a568dd182b1748d1f7b",
         "type": "github"
       },
       "original": {
@@ -248,11 +248,11 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1796785161,
-        "narHash": "sha256-2QDQXrqmng1OzicIm04gY5gEKF3lrQB75LWxgOvjkpI=",
+        "lastModified": 1796790431,
+        "narHash": "sha256-S6uo0522qP2OcqO5TSR/LtPHiENZpVfNSxr2v0eZHDs=",
         "owner": "r3dg0d",
         "repo": "mullvadctl",
-        "rev": "7c91d561e9e9e4da19b5a7a30fed8a9bae3a7df4",
+        "rev": "e07c1e5ac92629ad525d234a53bfe1039bcbfc15",
         "type": "github"
       },
       "original": {
