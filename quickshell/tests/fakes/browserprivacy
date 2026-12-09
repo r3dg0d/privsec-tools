@@ -1,0 +1,31 @@
+#!/bin/sh
+# Fake browserprivacy for widget tests (generic fixture profiles, no real data).
+echo "$*" >> "${FAKE_DIR:?}/browserprivacy.calls"
+P='{"browser":"Chromium","family":"chromium","name":"Default","path":"/home/user/.config/chromium/Default","id":"chromium/Default","browser_id":"chromium","root":"/home/user/.config/chromium"}'
+case "$*" in
+  "--json browsers")
+    cat <<'JSON'
+{"schema_version":1,"count":2,"browsers":[
+ {"id":"chromium","label":"Chromium","family":"chromium","root":"/home/user/.config/chromium","origin":"native","version":"131.0","policy_locations":["/etc/chromium/policies"],"profile_count":2,"profiles":[{"id":"chromium/Default","name":"Default","path":"/home/user/.config/chromium/Default"},{"id":"chromium/Profile 1","name":"Work","path":"/home/user/.config/chromium/Profile 1"}],"note":null},
+ {"id":"firefox","label":"Firefox","family":"firefox","root":"/home/user/.mozilla/firefox","origin":"native","version":"133.0","policy_locations":[],"profile_count":0,"profiles":[],"note":null}]}
+JSON
+    ;;
+  "--json report")
+    printf '{"schema":"privsec.report/v1","tool":"browserprivacy","version":"0.2.0","operation":"report","state":"succeeded","checks":[],"findings":[{"id":"browser.webrtc.ip_handling:chromium/Default","title":"WebRTC may expose local addresses","severity":"attention_recommended","status":"observed","confidence":"high","evidence":[],"limitation":null,"remediation_hints":[]}],"profiles":[{"profile":%s,"browser_version":{"version":"131.0"},"hardened":4,"default":6,"weak":1,"unknown":1,"policies_in_force":0,"extensions":{"installed":2,"enabled":2,"all_sites":1,"high_risk":1,"medium_risk":0,"policy_installed":0,"unpacked_or_sideloaded":0}}],"limitations":[],"errors":[]}\n' "$P"
+    exit 3 ;;
+  "--json --profile chromium/Default audit"|"--json --profile chromium/Profile 1 audit")
+    printf '[{"schema_version":2,"profile":%s,"checks":[' "$P"
+    printf '{"id":"cookies.third_party","area":"cookies","title":"Third-party cookies","setting":{"state":"not_set","key":"profile.block_third_party_cookies","default":"allowed"},"assessment":"default","version_note":null,"recommendation":{"reason":"Block third-party cookies.","chromium_policy":{"name":"BlockThirdPartyCookies","value":true}}},'
+    printf '{"id":"webrtc.ip_handling","area":"webrtc","title":"WebRTC IP handling","setting":{"state":"set","key":"webrtc.ip_handling_policy","value":"default","source":"Preferences","meaning":"all interfaces"},"assessment":"weak","version_note":null,"recommendation":{"reason":"Limit WebRTC to the default route.","chromium_policy":{"name":"WebRtcIPHandlingPolicy","value":"default_public_interface_only"}}},'
+    printf '{"id":"dns.doh_mode","area":"dns","title":"DNS over HTTPS","setting":{"state":"unavailable","reason":"Local State is not valid"},"assessment":"unknown","version_note":null,"recommendation":null},'
+    printf '{"id":"telemetry.metrics_reporting","area":"telemetry","title":"Usage statistics","setting":{"state":"set","key":"user_experience_metrics.reporting_enabled","value":false,"source":"Local State","meaning":"off"},"assessment":"hardened","version_note":null,"recommendation":null}],'
+    printf '"extensions":[{"id":"aaaa","name":"Example Blocker","version":"1.0","enabled":true,"kind":"extension","install_source":"store","permissions":["storage","tabs"],"sensitive_permissions":["tabs"],"host_access":"all_sites","host_permission_count":1,"broad_host_patterns":["<all_urls>"],"risk":"high","risk_reasons":["can read and change data on all sites"]},'
+    printf '{"id":"bbbb","name":"Example Theme","version":"2.0","enabled":true,"kind":"theme","install_source":"store","permissions":[],"sensitive_permissions":[],"host_access":"none","host_permission_count":0,"broad_host_patterns":[],"risk":"low","risk_reasons":[]}],'
+    printf '"extension_summary":{"installed":2,"enabled":2,"all_sites":1,"high_risk":1,"medium_risk":0,"policy_installed":0,"unpacked_or_sideloaded":0},'
+    printf '"permissions":{"defaults":[],"exceptions":[{"permission":"notifications","allowed":2,"blocked":1,"ask":0,"other":0},{"permission":"geolocation","allowed":0,"blocked":3,"ask":0,"other":0}],"sites":null,"unavailable":null},'
+    printf '"policies":{"checked":[],"sources":[],"policies":[]},"storage":null,"suggestions":[],"notes":[]}]\n' ;;
+  "--json --profile chromium/Default suggest --format policies-json"|"--json --profile chromium/Default suggest --format policies-json -o "*)
+    out=null; case "$*" in *" -o "*) out="\"${*##* -o }\"";; esac
+    printf '{"schema_version":1,"format":"policies-json","family":"chromium","baseline":false,"profiles":["chromium/Default"],"changes":[{"check_id":"webrtc.ip_handling","title":"WebRTC IP handling","assessment":"weak","current":[],"setting":{"name":"WebRtcIPHandlingPolicy","value":"default_public_interface_only"},"reason":"Limit WebRTC."}],"content":"{\\n  \\"WebRtcIPHandlingPolicy\\": \\"default_public_interface_only\\"\\n}\\n","install_hints":["Copy to /etc/chromium/policies/managed/"],"written_to":%s,"dry_run":false}\n' "$out" ;;
+  *) echo "fake browserprivacy: unsupported: $*" >&2; exit 64 ;;
+esac

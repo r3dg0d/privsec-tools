@@ -12,6 +12,7 @@ a `*View.qml` (panel content, standalone), and the iNiR-only shell: `*Card`
 | `privsec-dns` | `dnscheck` ≥ 0.2 | `privsecDns` (same functions) |
 | `privsec-net` | `netidentity` ≥ 0.2 | `privsecNet` (same functions) |
 | `privsec-mac` | `macrandom` ≥ 0.2 | `privsecMac` (same functions) |
+| `privsec-browser` | `browserprivacy` ≥ 0.2 | `privsecBrowser` (same functions) |
 
 ## Install (manual)
 
@@ -87,6 +88,24 @@ qs ipc -c inir call privsecVpn toggle
   the result is a clear "permission denied", never a fake success.
 
 ![preview](../../docs/screenshots/mac-preview.png)
+
+## privsec-browser
+
+- Read-only: `browserprivacy --json browsers | report | --profile ID audit`.
+  Browser and profile selectors; per-profile counts of hardened / default /
+  weak / unknown settings and policies in force. `unknown` is never shown as
+  a pass.
+- Settings are grouped with their source (preference file or policy),
+  version notes and the recommended change; extensions are sorted by breadth
+  of access with the reasons ("risk" means access, not malice).
+- Site permissions are shown as counts only: `--show-sites` is never passed,
+  so site names and extension host patterns stay out of the widget.
+- **Suggest** previews a Chromium policy file or Firefox `user.js` built by
+  `suggest`; **Save to Downloads** writes a new timestamped file with `-o`
+  (0600, never overwrites, no `--force`). Nothing is applied to a browser.
+
+![settings](../../docs/screenshots/browser-settings.png)
+![extensions](../../docs/screenshots/browser-extensions.png)
 
 ## Shell files
 

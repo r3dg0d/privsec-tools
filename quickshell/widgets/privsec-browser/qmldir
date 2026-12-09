@@ -1,0 +1,6 @@
+singleton BrowserState 1.0 BrowserState.qml
+BrowserView 1.0 BrowserView.qml
+BrowserCard 1.0 BrowserCard.qml
+BrowserPanel 1.0 BrowserPanel.qml
+BrowserService 1.0 BrowserService.qml
+BrowserWidget 1.0 BrowserWidget.qml
