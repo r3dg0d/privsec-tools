@@ -1,0 +1,204 @@
+#!/bin/sh
+# Fake `aivoice` (Drama 3 backend) for the AI Voice Studio harness. State in
+# $FAKE_DIR/av; every call is logged to $FAKE_DIR/aivoice.calls. Background jobs
+# finish after two status polls, so the widget sees "running" and then "done".
+exec python3 - "$@" <<'PY'
+import json, os, sys, time
+D = os.environ["FAKE_DIR"]; S = os.path.join(D, "av"); os.makedirs(S, exist_ok=True)
+argv = sys.argv[1:]
+with open(os.path.join(D, "aivoice.calls"), "a") as f: f.write(" ".join(argv) + "\n")
+def load(n, d):
+    try: return json.load(open(os.path.join(S, n)))
+    except Exception: return d
+def save(n, v): json.dump(v, open(os.path.join(S, n), "w"))
+def out(kind, **kw): print(json.dumps({"kind": "aivoice." + kind, "version": "0.0.1", **kw})); sys.exit(0)
+def err(msg, rc=2, code="error"): print(json.dumps({"kind": "aivoice.error", "code": code, "message": msg})); sys.exit(rc)
+a = [x for x in argv if x not in ("--json", "--progress")]
+def opt(name, d=None): return a[a.index(name) + 1] if name in a else d
+
+st = load("state.json", {"server": False, "packages": [], "active": None, "voices": [], "default": None, "projects": {}, "jobs": {}})
+def persist(): save("state.json", st)
+GB = 10**9
+PKG_GGML = {"key": "ggml-org--drama-3-GGUF@b11e7887a6cc", "id": "ggml-org/drama-3-GGUF", "label": "llama.cpp", "license": "Fish Audio Community License v1.0 (inherited from fishaudio/drama-3)",
+            "files": [{"path": "drama-3-Q4_K_M.gguf", "role": "backbone", "variant": "Q4_K_M", "size": 20556053760},
+                      {"path": "mmproj-drama-3-BF16.gguf", "role": "mmproj", "variant": "mmproj-drama-3-BF16", "size": 2942644160, "can_clone": False}]}
+PKG_ENC = {"key": "local--drama3-codec-encoder@cdbe90b47132", "id": "local/drama3-codec-encoder", "label": "local", "license": "Fish Audio Community License v1.0 (Derivative Work of fishaudio/drama-3)",
+           "files": [{"path": "mmproj-drama-3-enc-BF16.gguf", "role": "mmproj", "variant": "mmproj-drama-3-enc-BF16", "size": 3444029888, "can_clone": True}]}
+if not load("seeded.json", False):
+    st["packages"] = [PKG_ENC]; save("seeded.json", True)
+    st["voices"] = [{"name": "Narrator", "id": "narrator", "reference": {"duration_s": 9.9, "transcript": "Hello."}, "consent": {"basis": "synthetic"}}]
+    st["projects"] = {"Chapter One": {"name": "Chapter One", "segments": [
+        {"id": "a1", "position": 1, "speaker": 0, "text": "The storm reached the harbour.", "direction": "", "status": "missing", "takes": [], "selected": None},
+        {"id": "b2", "position": 2, "speaker": 1, "text": "Did you hear that?", "direction": "", "status": "missing", "takes": [], "selected": None}]}}
+    persist()
+
+def active():
+    if not st["active"]: return None
+    return st["active"]
+def can_clone():
+    a_ = active(); return bool(a_ and a_["mmproj"].get("can_clone"))
+def summary(p):
+    c = {"ready": 0, "stale": 0, "missing": 0}
+    for s in p["segments"]: c[s["status"]] += 1
+    dur = sum(s["takes"][-1]["duration_s"] for s in p["segments"] if s["takes"])
+    return {**c, "segments": len(p["segments"]), "duration_s": round(dur, 2)}
+def project(name):
+    if name not in st["projects"]: err("no narration project named %r" % name)
+    return st["projects"][name]
+def take(seg, voice="anchor:aa11"):
+    n = len(seg["takes"]) + 1
+    seg["takes"].append({"n": n, "file": "takes/%s/take-%d.wav" % (seg["id"], n), "duration_s": 2.0 + n, "ttfa_s": 1.2, "seconds": 2.5, "voice": voice, "seed": 7})
+    seg["selected"] = n; seg["status"] = "ready"
+
+def run_job(job):
+    """Apply a finished job's effect; returns its result document."""
+    j = job["argv"]
+    if j[:2] == ["models", "download"]:
+        if j[2] == "ggml-org/drama-3-GGUF":
+            if PKG_GGML not in st["packages"]: st["packages"].append(PKG_GGML)
+            st["active"] = {"backbone": {"package": PKG_GGML["key"], "variant": "Q4_K_M", "path": "/x/drama-3-Q4_K_M.gguf"},
+                            "mmproj": {"package": PKG_GGML["key"], "variant": "mmproj-drama-3-BF16", "can_clone": False, "path": "/x/mmproj.gguf"}}
+        return {"kind": "aivoice.models.downloaded", "package": PKG_GGML}
+    if j[:2] == ["narrate", "render"]:
+        p = project(j[2]); made = []
+        for s in p["segments"]:
+            if s["status"] != "ready" or "--all" in j: take(s); made.append(s["position"])
+        return {"kind": "aivoice.narrate.rendered", "takes": made, "summary": summary(p)}
+    if j[:2] == ["narrate", "regen"]:
+        p = project(j[2]); s = p["segments"][int(j[3]) - 1]
+        if "--direction" in j: s["direction"] = j[j.index("--direction") + 1]
+        if "--text" in j: s["text"] = j[j.index("--text") + 1]
+        take(s); return {"kind": "aivoice.narrate.rendered", "takes": [s["position"]], "summary": summary(p)}
+    if j[:2] == ["narrate", "export"]:
+        return {"kind": "aivoice.narrate.exported", "output": j[j.index("-o") + 1], "loudness": {"output_lufs": -16.0, "true_peak_dbtp": -1.0}}
+    if j[:2] == ["voices", "preview"]:
+        return {"kind": "aivoice.voices.preview", "output": "/x/preview.wav"}
+    return {"kind": "aivoice.unknown"}
+
+cmd = a[0] if a else ""
+if cmd == "doctor":
+    act = active()
+    out("doctor", ok=bool(act), server={"running": st["server"]},
+        weights=({"model": act["backbone"]["path"], "mmproj": act["mmproj"]["path"], "can_clone": can_clone()} if act else None),
+        hardware={"gpu": "NVIDIA GeForce RTX 4090", "vram_total_gb": 25.76, "vram_free_gb": 18.05, "ram_total_gb": 33.4, "ram_available_gb": 23.5},
+        estimate=({"kind": "estimate", "fits": True, "verdict": "runs with 9.5 GB of MoE experts in RAM (slower than all-GPU)", "weights_on_gpu_gb": 11.07, "experts_in_ram_gb": 9.48} if act and not st["server"] else None),
+        runtime={"server": "/home/u/.local/share/aivoice/runtimes/llama.cpp-b13132/llama-b13132/llama-server"},
+        disk_free_gb=735.0, checks=[], license="Fish Audio Community License v1.0", attribution="Built with Fish Audio")
+if cmd == "drama3" and a[1] == "start":
+    if not active(): err("no Drama 3 GGUF found", 1, "drama3")
+    st["server"] = True; persist(); out("drama3.server", pid=4242, socket="/run/user/1000/aivoice/drama3.sock")
+if cmd == "models":
+    sub = a[1]
+    if sub == "list":
+        pk = json.loads(json.dumps(st["packages"]))
+        act = active() or {}
+        for p in pk:
+            for f in p["files"]:
+                f["active"] = any(act.get(r, {}).get("package") == p["key"] and act[r]["variant"] == f["variant"] for r in ("backbone", "mmproj"))
+        out("models.list", packages=pk, active=act or None)
+    if sub == "search":
+        out("models.search", hits=[
+            {"id": "fishaudio/drama-3", "label": "official", "format": "safetensors", "runnable": False, "license_conflict": False, "downloads": 0},
+            {"id": "ggml-org/drama-3-GGUF", "label": "llama.cpp", "format": "gguf", "runnable": True, "license_conflict": False, "downloads": 70669},
+            {"id": "someone/Drama-3-GGUF", "label": "community", "format": "gguf", "runnable": True, "license_conflict": True, "downloads": 999}])
+    if sub == "info":
+        rid = a[2]
+        comm = rid.startswith("someone/")
+        out("models.info", id=rid, revision="b11e7887a6cca16f1aa06a2555ece8ad38dad37f", label="community" if comm else "llama.cpp",
+            license="Fish Audio Community License v1.0 (inherited from fishaudio/drama-3)", license_conflict=comm,
+            backbones=[{"role": "backbone", "name": "Q4_K_M", "size": 20556053760, "files": []}, {"role": "backbone", "name": "Q8_0", "size": 36920524032, "files": []}],
+            mmprojs=[{"role": "mmproj", "name": "mmproj-drama-3-BF16", "size": 2942644160, "can_clone": False, "files": []}],
+            notes=["no mmproj here carries the codec encoder, so it cannot clone voices"] + (["community upload: unverified"] if comm else []),
+            estimates={"Q4_K_M": {"verdict": "runs with 9.5 GB of MoE experts in RAM (slower than all-GPU)"}, "Q8_0": {"verdict": "not enough RAM"}})
+    if sub == "use":
+        key = a[2]; mm_pkg = opt("--mmproj-package")
+        pk = {p["key"]: p for p in st["packages"]}
+        b = next((f for f in pk[key]["files"] if f["role"] == "backbone"), None)
+        act = st["active"] or {}
+        if b: act["backbone"] = {"package": key, "variant": b["variant"], "path": "/x/" + b["path"]}
+        mp = pk[mm_pkg] if mm_pkg else pk[key]
+        m = next((f for f in mp["files"] if f["role"] == "mmproj" and (not opt("--mmproj") or f["variant"] == opt("--mmproj"))), None)
+        if m: act["mmproj"] = {"package": mp["key"], "variant": m["variant"], "can_clone": m.get("can_clone", False), "path": "/x/" + m["path"]}
+        st["active"] = act; st["server"] = False; persist(); out("models.active", active=act, server_stopped=False)
+    if sub == "unload":
+        was = st["server"]; st["server"] = False; persist(); out("models.unloaded", stopped=was)
+    if sub == "remove":
+        st["packages"] = [p for p in st["packages"] if p["key"] != a[2]]; persist(); out("models.removed", key=a[2], bytes=1)
+    if sub == "verify": out("models.verify", ok=True, results={})
+if cmd == "voices":
+    sub = a[1]
+    if sub == "list": out("voices.list", voices=st["voices"], default=st["default"])
+    if sub == "passages": out("voices.passages", passages=["Read this first passage aloud.", "Or this second one."])
+    if sub == "check": out("voices.check", duration_s=9.9, snr_db=45.0, warnings=[])
+    if sub in ("create", "record"):
+        basis = opt("--consent")
+        if basis == "permission" and not opt("--consent-note"): err("--consent permission needs --consent-note (who agreed, and how)")
+        if sub == "record":
+            for i in range(5):
+                print(json.dumps({"event": "level", "t": i * 0.2, "dbfs": -20.0 - i}), file=sys.stderr, flush=True); time.sleep(0.05)
+        v = {"name": a[2], "id": a[2].lower(), "reference": {"duration_s": 9.5, "transcript": opt("--transcript", "Read this first passage aloud.")},
+             "consent": {"basis": basis}, "source": {"kind": "recording" if sub == "record" else "file"}}
+        st["voices"].append(v); persist(); out("voices.created", **v)
+    if sub == "use":
+        st["default"] = None if "--none" in a else a[2]; persist(); out("voices.default", default=st["default"])
+    if sub == "delete":
+        st["voices"] = [v for v in st["voices"] if v["name"] != a[2]]
+        if st["default"] == a[2]: st["default"] = None
+        persist(); out("voices.deleted", name=a[2])
+if cmd == "narrate":
+    sub = a[1]
+    if sub == "list":
+        out("narrate.list", projects=[{"name": p["name"], **summary(p)} for p in st["projects"].values()])
+    if sub == "new":
+        name = a[2]
+        st["projects"][name] = {"name": name, "segments": [{"id": "n1", "position": 1, "speaker": 0, "text": "From the script.", "direction": "", "status": "missing", "takes": [], "selected": None}]}
+        persist(); out("narrate.project", **st["projects"][name], summary=summary(st["projects"][name]))
+    if sub == "show":
+        p = project(a[2]); out("narrate.project", **p, summary=summary(p))
+    if sub == "edit":
+        p = project(a[2]); s = p["segments"][int(a[3]) - 1]
+        if "--text" in a: s["text"] = opt("--text")
+        if "--direction" in a: s["direction"] = opt("--direction")
+        if s["takes"]: s["status"] = "stale"
+        persist(); out("narrate.segment", **s, warnings=[])
+    if sub == "select":
+        p = project(a[2]); s = p["segments"][int(a[3]) - 1]; s["selected"] = int(a[4]); persist(); out("narrate.segment", **s)
+    if sub == "play": out("narrate.played", file="/x/take.wav")
+if cmd == "jobs":
+    sub = a[1]
+    jobs = st["jobs"]
+    def status(jid):
+        j = jobs[jid]
+        r = {"id": jid, "argv": j["argv"], "created_at": j["created"], "state": j["state"], "progress": j.get("progress")}
+        if j["state"] != "running": r["result"] = j.get("result"); r["exit_code"] = {"done": 0, "cancelled": 130}.get(j["state"], 1)
+        return r
+    if sub == "submit":
+        rest = a[a.index("submit") + 1:]
+        rest = [x for x in rest if x != "--"]
+        allowed = [("narrate", "render"), ("narrate", "regen"), ("narrate", "export"), ("voices", "preview"), ("models", "download")]
+        if tuple(rest[:2]) not in allowed: err("this command cannot run as a job")
+        if rest[:2] == ["models", "download"] and rest[2].startswith("someone/") and "--allow-community" not in rest:
+            jid = "job%d" % (len(jobs) + 1)
+            jobs[jid] = {"argv": rest, "created": time.time(), "state": "failed", "polls": 0,
+                         "result": {"kind": "aivoice.error", "code": "drama3", "message": "community upload: pass --allow-community"}}
+            persist(); out("jobs.status", **status(jid))
+        jid = "job%d" % (len(jobs) + 1)
+        jobs[jid] = {"argv": rest, "created": time.time(), "state": "running", "polls": 2, "progress": {"event": "segment", "index": 0, "total": 2, "done": False}}
+        persist(); out("jobs.status", **status(jid))
+    if sub == "status":
+        j = jobs.get(a[2]) or err("no job")
+        if j["state"] == "running":
+            j["polls"] -= 1
+            if j["polls"] <= 0:
+                j["result"] = run_job(j); j["state"] = "done"; j["progress"] = {"event": "segment", "index": 1, "total": 2, "done": True}
+            else:
+                j["progress"] = {"event": "segment", "index": 1, "total": 2, "done": False}
+        persist(); out("jobs.status", **status(a[2]))
+    if sub == "cancel":
+        j = jobs.get(a[2]); ok = bool(j and j["state"] == "running")
+        if ok: j["state"] = "cancelled"; j["result"] = {"kind": "aivoice.error", "code": "cancelled", "message": "cancelled"}
+        persist(); out("jobs.cancel", id=a[2], signalled=ok)
+    if sub == "list":
+        out("jobs.list", jobs=[status(k) for k in sorted(jobs, reverse=True)])
+err("fake aivoice: unhandled " + " ".join(argv))
+PY

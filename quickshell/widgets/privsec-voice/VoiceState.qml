@@ -5,231 +5,274 @@ import Quickshell
 import Quickshell.Io
 import "ui"
 
-// Backend state for the AI Voice Studio. Everything goes through
-// `aivoice --json`. The live session is one long-running `aivoice live`
-// process: settings changes are JSON lines on its stdin, status arrives as
-// JSON lines on its stdout. Its virtual microphone exists only while that
-// process runs; PipeWire removes it when the process ends.
+// Backend state for the AI Voice Studio (Fish Audio Drama 3, fully local).
+// Everything goes through `aivoice --json`. Opening the panel only reads local
+// state (doctor, models, voices, projects, jobs); Hugging Face is contacted
+// only when the user searches. Long work - downloads, renders, exports,
+// previews - runs as an `aivoice jobs` background job that is polled here, so
+// it survives the panel closing. Downloads and deletions are confirmed in the
+// panel first (size, licence and source are shown).
 Scope {
     id: root
     readonly property string bin: "@aivoice@".startsWith("@") ? "aivoice" : "@aivoice@"
 
     property bool shown: false
-    property string tab: "live"            // live | models | browse | convert | settings
-    property var base: null                // `base status`
-    property var models: []                // `list`
-    property var devices: []               // `devices`
-    property string model: ""              // selected installed model name
-    property string inputName: ""
-    property string monitorName: ""
-    property var live: ({ pitch: 0, index_rate: 0.75, protect: 0.33, gate: -60, input_gain: 0, output_gain: 0, block: 0.25 })
-    property var started: null             // "started" event
-    property var status: null              // latest "status" event
-    property var stopped: null             // "stopped" event
-    property bool muted: false
-    property bool ptt: false
-    property bool talking: false
-    property var latency: null             // `latency-test` result
-    property var hits: []                  // search results
-    property string nextCursor: ""
-    property var details: null             // `info`
-    property var download: null            // { file, bytes, total }
-    property var convertFiles: []
-    property var convertResult: null
-    property var convertProgress: null
+    property string tab: "overview"   // overview | models | voices | narrate | live | performance | settings
+
+    // ---- data ----
+    property var doctor: null
+    property var packages: []
+    property var active: null
+    property var voices: []
+    property string defaultVoice: ""
+    property var passages: []
+    property var projects: []
+    property var project: null         // `narrate show`
+    property int segment: 0            // selected segment position (1-based), 0 = none
+    property var jobs: []
+    property var hits: []
+    property var details: null         // `models info`
+    property var voiceCheck: null
+
+    // ---- background job being followed ----
+    property var job: null             // { id, label, refresh: [...] }
+    property var jobStatus: null
+    readonly property bool jobRunning: !!job && (!jobStatus || jobStatus.state === "running")
+
+    // ---- recording ----
+    property real level: -90
+    property real recordElapsed: 0
+    property var recordResult: null
+    readonly property bool recording: recordProc.running
+
+    // ---- settings (session) ----
+    property bool allowCommunity: false
+    property real exportLufs: -16
+    property bool exportSubtitles: true
+
     property string error: ""
     property string notice: ""
-    readonly property bool running: liveProc.running
-    readonly property bool installing: installProc.running
-    readonly property bool converting: convertProc.running
-    readonly property bool testing: latencyJob.running
-    readonly property var inputs: devices.filter(d => d.kind === "input" && !d.own)
-    readonly property var outputs: devices.filter(d => d.kind === "output" && !d.own)
-    readonly property var selected: models.find(m => m.name === model) ?? null
-    readonly property bool baseReady: !!base?.installed
-    readonly property string summary: running ? (muted ? "attention" : "ok") : !base ? (baseJob.status === "failed" ? "unavailable" : "unknown") : "idle"
-    readonly property string cardText: running ? (muted ? "Voice: muted" : "Voice: live") : "AI Voice"
+
+    readonly property bool serverRunning: !!doctor?.server?.running
+    readonly property bool canClone: !!doctor?.weights?.can_clone
+    readonly property bool ready: !!doctor?.ok
+    readonly property real jobProgress: {
+        const p = jobStatus?.progress
+        if (!p) return -1
+        if (p.event === "segment" && p.total) return (p.index + (p.done ? 1 : 0)) / p.total
+        if (p.event === "download" && p.total) return p.bytes / p.total
+        return -1
+    }
+    readonly property string summary: jobRunning ? "running" : error ? "attention" : !doctor ? "unknown"
+        : !ready ? "unavailable" : serverRunning ? "ok" : "idle"
+    readonly property string cardText: jobRunning ? (job.label + (jobProgress >= 0 ? " " + Math.round(jobProgress * 100) + "%" : "…"))
+        : serverRunning ? "Voice: model loaded" : "AI Voice"
 
     function open() { shown = true; refresh() }
     function refresh() {
         error = ""
-        if (!baseJob.running) baseJob.run([bin, "--json", "base", "status"])
-        if (!listJob.running) listJob.run([bin, "--json", "list"])
-        if (!devJob.running) devJob.run([bin, "--json", "devices"])
+        if (!doctorJob.running) doctorJob.run([bin, "--json", "doctor"])
+        if (!modelsJob.running) modelsJob.run([bin, "--json", "models", "list"])
+        refreshVoices()
+        refreshProjects()
+        if (!jobsJob.running) jobsJob.run([bin, "--json", "jobs", "list"])
     }
-    function setLive(key, value) {
-        const l = Object.assign({}, live); l[key] = value; live = l
-        if (running && key !== "block") send({ cmd: key, value: value })
+    function refreshVoices() { if (!voicesJob.running) voicesJob.run([bin, "--json", "voices", "list"]) }
+    function refreshProjects() { if (!projectsJob.running) projectsJob.run([bin, "--json", "narrate", "list"]) }
+
+    // A one-shot change; `after` runs when it succeeded.
+    function act(args, after, okText) {
+        if (actJob.running) { error = "Another change is still running."; return }
+        actJob.after = after ?? null
+        actJob.okText = okText ?? ""
+        actJob.run([bin, "--json"].concat(args))
     }
 
-    // ---- live ----
-    function start() {
-        if (running || !model || !baseReady) return
-        if (!inputName) { error = "Choose a microphone."; return }
-        started = null; status = null; stopped = null; error = ""
-        let cmd = [bin, "--json", "live", model, "--input", inputName,
-                   "--pitch", String(live.pitch), "--index-rate", String(live.index_rate),
-                   "--protect", String(live.protect), "--gate", String(live.gate),
-                   "--input-gain", String(live.input_gain), "--output-gain", String(live.output_gain),
-                   "--block", String(live.block)]
-        if (monitorName) cmd.push("--monitor", monitorName)
-        if (muted) cmd.push("--muted")
-        if (ptt) cmd.push("--push-to-talk")
-        liveProc.command = cmd
-        liveProc.running = true
+    // Start a background job and follow it.
+    function submit(args, label, refreshList) {
+        if (jobRunning) { error = "Wait for “" + job.label + "” to finish (or cancel it)."; return }
+        error = ""
+        job = { id: "", label: label, refresh: refreshList ?? [] }
+        jobStatus = null
+        submitJob.run([bin, "--json", "jobs", "submit", "--"].concat(args))
     }
-    function stop() {
-        if (!running) return
-        send({ cmd: "stop" })
-        stopTimer.restart()
-    }
-    function send(obj) { if (running) liveProc.write(JSON.stringify(obj) + "\n") }
-    function setMuted(on) { muted = on; send({ cmd: "mute", on: on }) }
-    function setPtt(on) { ptt = on; send({ cmd: "ptt", on: on }) }
-    function setTalking(on) { talking = on; send({ cmd: "talk", on: on }) }
-    function measureLatency() {
-        if (running || testing || !model) return
-        latency = null
-        latencyJob.run([bin, "--json", "latency-test", model, "--block", String(live.block)])
-    }
+    function cancelJob() { if (job?.id) cancelJobRun.run([bin, "--json", "jobs", "cancel", job.id]) }
 
     // ---- models ----
-    function favorite(m) { mutate(["favorite", m.name, m.favorite ? "off" : "on"]) }
-    function remove(m) { mutate(["delete", m.name, "--yes"], () => { if (model === m.name) model = "" }) }   // confirmation in the panel
-    function mutate(args, after) { mutateJob.after = after ?? null; mutateJob.run([bin, "--json"].concat(args)) }
+    function search(q) { details = null; searchJob.run([bin, "--json", "models", "search"].concat(q ? [q] : [])) }
+    function inspect(id) { details = null; infoJob.run([bin, "--json", "models", "info", id]) }
+    // Called only after the panel showed size, licence and source and the user confirmed.
+    function download(id, quant, mmproj) {
+        let args = ["models", "download", id, "--yes", "--use"]
+        if (quant) args.push("--quant", quant)
+        if (mmproj) args.push("--mmproj", mmproj)
+        if (allowCommunity) args.push("--allow-community")
+        submit(args, "Downloading " + id.split("/").pop(), ["models", "doctor"])
+    }
+    function useModel(pkg, quant, mmprojPkg, mmproj) {
+        let args = ["models", "use", pkg]
+        if (quant) args.push("--quant", quant)
+        if (mmprojPkg) args.push("--mmproj-package", mmprojPkg)
+        if (mmproj) args.push("--mmproj", mmproj)
+        act(args, () => { modelsJob.run([bin, "--json", "models", "list"]); doctorJob.run([bin, "--json", "doctor"]) }, "Active model changed.")
+    }
+    function loadModel() { if (!serverJob.running) serverJob.run([bin, "--json", "drama3", "start"]) }
+    function unloadModel() { act(["models", "unload"], () => doctorJob.run([bin, "--json", "doctor"]), "Model unloaded; GPU memory released.") }
+    function removeModel(key) { act(["models", "remove", key, "--yes"], () => modelsJob.run([bin, "--json", "models", "list"]), "Model removed.") }
+    function verifyModels() { act(["models", "verify"], null, "All installed files match their published SHA-256.") }
 
-    // ---- browse ----
-    function search(q, licensedOnly) {
-        details = null
-        let cmd = [bin, "--json", "search", "--limit", "25"]
-        if (licensedOnly) cmd.push("--licensed-only")
-        if (q) cmd.push(q)
-        searchJob.run(cmd)
+    // ---- voices ----
+    function loadPassages() { if (!passages.length) passagesJob.run([bin, "--json", "voices", "passages"]) }
+    function checkVoice(path) { voiceCheck = null; checkJob.run([bin, "--json", "voices", "check", "--audio", path]) }
+    function createVoice(name, path, transcript, consent, note) {
+        let args = ["voices", "create", name, "--audio", path, "--transcript", transcript, "--consent", consent]
+        if (note) args.push("--consent-note", note)
+        act(args, () => refreshVoices(), "Voice “" + name + "” created.")
     }
-    function more() { if (nextCursor) searchJob.run([bin, "--json", "search", "--cursor", nextCursor]) }
-    function inspect(id) { details = null; infoJob.run([bin, "--json", "info", id]) }
-    // Called only after the panel shows size and licence and the user confirms.
-    function install(id, file, index) {
-        if (installing) return
-        download = null
-        let cmd = [bin, "--json", "install", id, "--yes", "--progress"]
-        if (file) cmd.push("--file", file)
-        if (index) cmd.push("--index", index)
-        installProc.command = cmd
-        installProc.running = true
+    function recordVoice(name, seconds, passage, consent, note) {
+        if (recording) return
+        recordResult = null; level = -90; recordElapsed = 0; error = ""
+        let cmd = [bin, "--json", "voices", "record", name, "--seconds", String(seconds), "--passage", String(passage), "--consent", consent, "--progress"]
+        if (note) cmd.push("--consent-note", note)
+        recordProc.command = cmd
+        recordProc.running = true
     }
-    function cancelInstall() { if (installing) installProc.signal(2) }
-    function installBase() {
-        if (installing) return
-        download = null
-        installProc.command = [bin, "--json", "base", "install", "--yes", "--progress"]
-        installProc.running = true
-    }
+    function stopRecording() { if (recording) recordProc.signal(2) }
+    function previewVoice(name) { submit(["voices", "preview", name, "--play"], "Preview of " + name, []) }
+    function setDefaultVoice(name) { act(name ? ["voices", "use", name] : ["voices", "use", "--none"], () => refreshVoices(), name ? "Default voice: " + name : "No default voice.") }
+    function deleteVoice(name) { act(["voices", "delete", name, "--yes"], () => refreshVoices(), "Voice “" + name + "” deleted.") }
 
-    // ---- convert ----
-    function addFiles(paths) {
-        const next = convertFiles.slice()
-        for (const p of paths) {
-            const s = String(p).replace(/^file:\/\//, "")
-            if (s.startsWith("/") && next.indexOf(s) < 0 && next.length < 64) next.push(decodeURIComponent(s))
-        }
-        convertFiles = next
+    // ---- narration ----
+    function openProject(name) { segment = 0; projectJob.run([bin, "--json", "narrate", "show", name]) }
+    function reloadProject() { if (project) projectJob.run([bin, "--json", "narrate", "show", project.name]) }
+    function newProject(name, scriptPath) {
+        act(["narrate", "new", name, "--script", scriptPath], () => { refreshProjects(); openProject(name) }, "Project “" + name + "” created.")
     }
-    function clearFiles() { convertFiles = []; convertResult = null }
-    function convert(format) {
-        if (converting || !model || !convertFiles.length) return
-        convertResult = null; convertProgress = null
-        const out = Quickshell.env("HOME") + "/Music/aivoice"
-        convertProc.command = [bin, "--json", "convert", model].concat(convertFiles,
-            ["--out-dir", out, "--format", format, "--pitch", String(live.pitch),
-             "--index-rate", String(live.index_rate), "--protect", String(live.protect), "--progress"])
-        convertProc.running = true
+    function render(all) {
+        if (!project) return
+        submit(["narrate", "render", project.name].concat(all ? ["--all"] : []), "Rendering " + project.name, ["project", "projects"])
     }
-    function cancelConvert() { if (converting) convertProc.signal(2) }
+    function regen(pos, direction, text) {
+        let args = ["narrate", "regen", project.name, String(pos)]
+        if (direction !== undefined && direction !== null) args.push("--direction", direction)
+        if (text) args.push("--text", text)
+        submit(args, "Segment " + pos, ["project"])
+    }
+    function editSegment(pos, text, direction) {
+        let args = ["narrate", "edit", project.name, String(pos)]
+        if (text !== undefined && text !== null) args.push("--text", text)
+        if (direction !== undefined && direction !== null) args.push("--direction", direction)
+        act(args, () => reloadProject(), "Segment " + pos + " changed; render it again.")
+    }
+    function selectTake(pos, n) { act(["narrate", "select", project.name, String(pos), String(n)], () => reloadProject()) }
+    function playTake(pos, n) {
+        if (playJob.running) playJob.cancel()
+        playJob.run([bin, "--json", "narrate", "play", project.name, String(pos)].concat(n ? ["--take", String(n)] : []))
+    }
+    function exportProject(path) {
+        let args = ["narrate", "export", project.name, "-o", path, "--lufs", String(exportLufs), "--force"]
+        if (exportSubtitles) args.push("--srt", path.replace(/\.(wav|flac)$/i, "") + ".srt", "--subtitle-speakers")
+        submit(args, "Exporting " + project.name, ["project"])
+    }
 
     function _err(job, what) {
         const r = job.result
         if (r?.kind === "aivoice.error") return r.message
         return what + ": " + (job.errorText || "unexpected output")
     }
+    function _afterJob() {
+        const list = job?.refresh ?? []
+        if (list.indexOf("models") >= 0) modelsJob.run([bin, "--json", "models", "list"])
+        if (list.indexOf("doctor") >= 0) doctorJob.run([bin, "--json", "doctor"])
+        if (list.indexOf("projects") >= 0) refreshProjects()
+        if (list.indexOf("project") >= 0) reloadProject()
+        jobsJob.run([bin, "--json", "jobs", "list"])
+    }
 
-    Timer { id: stopTimer; interval: 4000; onTriggered: if (liveProc.running) liveProc.signal(2) }
-
-    PsJob { id: baseJob; timeoutMs: 15000; onFinished: s => { if (result?.kind === "aivoice.base") root.base = result; else if (s !== "cancelled") root.error = root._err(baseJob, "aivoice unavailable") } }
+    // ---- jobs ----
+    PsJob { id: doctorJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.doctor") root.doctor = result; else if (s !== "cancelled") root.error = root._err(doctorJob, "aivoice unavailable") } }
     PsJob {
-        id: listJob
-        timeoutMs: 15000
+        id: modelsJob
+        timeoutMs: 30000
         onFinished: s => {
-            if (result?.kind !== "aivoice.models") { if (s !== "cancelled") root.error = root._err(listJob, "Model list unavailable"); return }
-            root.models = result.models
-            if (!root.model && root.models.length) root.model = (root.models.find(m => m.favorite) ?? root.models[0]).name
+            if (result?.kind !== "aivoice.models.list") { if (s !== "cancelled") root.error = root._err(modelsJob, "Model list unavailable"); return }
+            root.packages = result.packages; root.active = result.active
+        }
+    }
+    PsJob { id: voicesJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.voices.list") { root.voices = result.voices; root.defaultVoice = result.default ?? "" } else if (s !== "cancelled") root.error = root._err(voicesJob, "Voices unavailable") } }
+    PsJob { id: passagesJob; timeoutMs: 15000; onFinished: s => { if (result?.kind === "aivoice.voices.passages") root.passages = result.passages } }
+    PsJob { id: checkJob; timeoutMs: 60000; onFinished: s => { if (result?.kind === "aivoice.voices.check") root.voiceCheck = result; else if (s !== "cancelled") root.error = root._err(checkJob, "Clip check failed") } }
+    PsJob { id: projectsJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.narrate.list") root.projects = result.projects } }
+    PsJob { id: projectJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.narrate.project") root.project = result; else if (s !== "cancelled") root.error = root._err(projectJob, "Project unavailable") } }
+    PsJob { id: jobsJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.jobs.list") root.jobs = result.jobs } }
+    PsJob { id: searchJob; timeoutMs: 60000; onFinished: s => { if (result?.kind === "aivoice.models.search") root.hits = result.hits; else if (s !== "cancelled") root.error = root._err(searchJob, "Search failed") } }
+    PsJob { id: infoJob; timeoutMs: 60000; onFinished: s => { if (result?.kind === "aivoice.models.info") root.details = result; else if (s !== "cancelled") root.error = root._err(infoJob, "Details unavailable") } }
+    PsJob { id: serverJob; timeoutMs: 600000; onFinished: s => { if (result?.kind === "aivoice.drama3.server") { root.notice = "Model loaded on the GPU."; doctorJob.run([root.bin, "--json", "doctor"]) } else if (s !== "cancelled") root.error = root._err(serverJob, "Loading the model failed") } }
+    PsJob { id: playJob; timeoutMs: 600000; onFinished: s => { if (s === "failed" && result?.kind === "aivoice.error") root.error = result.message } }
+    PsJob {
+        id: actJob
+        property var after: null
+        property string okText: ""
+        timeoutMs: 120000
+        onFinished: s => {
+            if (result && result.kind !== "aivoice.error" && s === "succeeded") {
+                const f = after; after = null
+                if (okText) root.notice = okText
+                if (f) f()
+            } else if (s !== "cancelled") root.error = root._err(actJob, "Change failed")
         }
     }
     PsJob {
-        id: devJob
-        timeoutMs: 15000
+        id: submitJob
+        timeoutMs: 30000
         onFinished: s => {
-            if (result?.kind !== "aivoice.devices") return
-            root.devices = result.devices
-            if (!root.inputName || !root.devices.some(d => d.name === root.inputName)) root.inputName = result.defaults?.input ?? ""
+            if (result?.kind === "aivoice.jobs.status") {
+                root.job = Object.assign({}, root.job, { id: result.id })
+                root.jobStatus = result
+                poll.start()
+            } else {
+                root.error = root._err(submitJob, "Could not start the job")
+                root.job = null
+            }
         }
     }
-    PsJob { id: mutateJob; property var after: null; timeoutMs: 15000; onFinished: s => { if (result && result.kind !== "aivoice.error") { const f = after; after = null; listJob.run([root.bin, "--json", "list"]); if (f) f() } else if (s !== "cancelled") root.error = root._err(mutateJob, "Change failed") } }
-    PsJob { id: searchJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.search") { root.hits = result.hits; root.nextCursor = result.next_cursor ?? "" } else if (s !== "cancelled") root.error = root._err(searchJob, "Search failed") } }
-    PsJob { id: infoJob; timeoutMs: 30000; onFinished: s => { if (result?.kind === "aivoice.details") root.details = result; else if (s !== "cancelled") root.error = root._err(infoJob, "Details unavailable") } }
-    PsJob { id: latencyJob; timeoutMs: 120000; onFinished: s => { if (result?.kind === "aivoice.latency") root.latency = result; else if (s !== "cancelled") root.error = root._err(latencyJob, "Latency test failed") } }
+    PsJob {
+        id: statusJob
+        timeoutMs: 15000
+        onFinished: s => {
+            if (result?.kind !== "aivoice.jobs.status") return
+            root.jobStatus = result
+            if (result.state === "running") return
+            poll.stop()
+            const r = result.result
+            if (result.state === "done") root.notice = root.job.label + ": done."
+            else if (result.state === "cancelled") root.notice = root.job.label + ": cancelled."
+            else root.error = root.job.label + " failed" + (r?.message ? ": " + r.message : ".")
+            root._afterJob()
+            root.job = null
+        }
+    }
+    PsJob { id: cancelJobRun; timeoutMs: 15000 }
+    Timer { id: poll; interval: 1000; repeat: true; onTriggered: if (root.job?.id && !statusJob.running) statusJob.run([root.bin, "--json", "jobs", "status", root.job.id]) }
 
     Process {
-        id: liveProc
-        stdinEnabled: true
-        stdout: SplitParser {
+        id: recordProc
+        stdout: StdioCollector { id: recordOut; waitForEnd: true }
+        stderr: SplitParser {
             onRead: line => {
                 let ev = null
                 try { ev = JSON.parse(line) } catch (e) { return }
-                if (ev.kind === "aivoice.error") { root.error = ev.message; return }
-                if (ev.event === "started") root.started = ev
-                else if (ev.event === "status") root.status = ev
-                else if (ev.event === "settings") { root.muted = ev.muted; root.ptt = ev.push_to_talk; root.talking = ev.talking }
-                else if (ev.event === "stopped") root.stopped = ev
+                if (ev.event === "level") { root.level = ev.dbfs; root.recordElapsed = ev.t }
             }
         }
         onExited: (code, st) => {
-            stopTimer.stop()
-            root.status = null
-            if (code !== 0 && !root.error) root.error = "The live session ended unexpectedly (exit " + code + ")."
-            root.talking = false
-        }
-    }
-    Process {
-        id: installProc
-        stdout: StdioCollector { id: installOut; waitForEnd: true }
-        stderr: SplitParser {
-            onRead: line => { let ev = null; try { ev = JSON.parse(line) } catch (e) { return } if (ev.event === "download") root.download = ev }
-        }
-        onExited: (code, st) => {
             let doc = null
-            try { doc = JSON.parse(installOut.text.trim().split("\n").pop()) } catch (e) { }
-            if (doc?.kind === "aivoice.installed") { root.notice = "Installed " + doc.name + " (" + doc.report.architecture + ", " + Math.round(doc.report.sample_rate / 1000) + " kHz)."; root.model = doc.name }
-            else if (doc?.kind === "aivoice.base") root.notice = "Base models installed."
+            try { doc = JSON.parse(recordOut.text.trim().split("\n").pop()) } catch (e) { }
+            if (doc?.kind === "aivoice.voices.created") { root.recordResult = doc; root.notice = "Voice “" + doc.name + "” recorded."; root.refreshVoices() }
             else if (doc?.kind === "aivoice.error") root.error = doc.message
-            else root.error = "Install did not finish (exit " + code + ")."
-            root.download = null
-            root.refresh()
-        }
-    }
-    Process {
-        id: convertProc
-        stdout: StdioCollector { id: convertOut; waitForEnd: true }
-        stderr: SplitParser {
-            onRead: line => { let ev = null; try { ev = JSON.parse(line) } catch (e) { return } if (ev.event === "convert") root.convertProgress = ev }
-        }
-        onExited: (code, st) => {
-            let doc = null
-            try { doc = JSON.parse(convertOut.text.trim().split("\n").pop()) } catch (e) { }
-            if (doc?.kind === "aivoice.converted") root.convertResult = doc
-            else if (doc?.kind === "aivoice.error") root.error = doc.message
-            else root.error = "Conversion did not finish (exit " + code + ")."
-            root.convertProgress = null
+            else if (code === 130) root.notice = "Recording stopped."
+            else root.error = "Recording did not finish (exit " + code + ")."
+            root.level = -90
         }
     }
 }
