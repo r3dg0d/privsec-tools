@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-22
+
+- Add the `privsec-voice` AI Voice Studio widget for `aivoice`: models with confirmed downloads, voices with recorded consent, narration, experimental live voice, performance and settings; 41 harness checks.
+- Add `aivoice` v0.1.0 to the package set, `privsec` (`voice`), the Home Manager module and the Control Center.
+- Widget tests: longer time limit for slow machines.
+
 ## 0.3.0 — 2026-12-09
 
 - Add the `privsec-character` Synthetic Character Studio widget for `fakeperson` (create, library, portrait with estimate and confirmation, settings); 19 harness checks.

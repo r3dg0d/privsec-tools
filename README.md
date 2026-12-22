@@ -17,7 +17,7 @@ own — you do not need this repo.
 | [mullvadctl](https://github.com/r3dg0d/mullvadctl) | Companion helpers for official Mullvad CLI | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/mullvadctl --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/mullvadctl/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/mullvadctl) |
 | [fakeperson](https://github.com/r3dg0d/fakeperson) | Clearly-labelled synthetic characters and test data (Fake Name Generator, fal.ai portraits with a spending limit) | Python | No (portraits via fal.ai) | `nix run github:r3dg0d/fakeperson/v0.1.0` or `pip install git+https://github.com/r3dg0d/fakeperson@v0.1.0` | v0.1.0 | [link](https://github.com/r3dg0d/fakeperson) |
 | [deepfake](https://github.com/r3dg0d/deepfake) | Research/VFX face-swap CLI (AlphaFace wrapper) | Python | Recommended | `pip install git+https://github.com/r3dg0d/deepfake` | v0.5.1rc6 (pre-release) | [link](https://github.com/r3dg0d/deepfake) |
-| [aivoice](https://github.com/r3dg0d/aivoice) | Local RVC v2 voice conversion (consented, disclosed audio) | Python | Recommended (CUDA) | In development — not usable yet | — | [link](https://github.com/r3dg0d/aivoice) |
+| [aivoice](https://github.com/r3dg0d/aivoice) | Local text to speech and consented voice cloning (Fish Audio Drama 3), narration studio, experimental live voice | Python | Required (NVIDIA, 24 GB) | `nix run github:r3dg0d/aivoice/v0.1.0` | — | [v0.1.0](https://github.com/r3dg0d/aivoice/releases/tag/v0.1.0) |
 | [metaclean](https://github.com/r3dg0d/metaclean) | Metadata inspect / scrub | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/metaclean --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/metaclean/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/metaclean) |
 | [dnscheck](https://github.com/r3dg0d/dnscheck) | DNS privacy analyzer | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/dnscheck --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/dnscheck/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/dnscheck) |
 | [netidentity](https://github.com/r3dg0d/netidentity) | Network identity snapshot / diff | Rust | No | `cargo install --locked --git https://github.com/r3dg0d/netidentity --tag v0.2.0` or a [release binary](https://github.com/r3dg0d/netidentity/releases/tag/v0.2.0) | v0.2.0 | [link](https://github.com/r3dg0d/netidentity) |
@@ -129,9 +129,9 @@ review upstream licenses first.
   approval; no financial data, no identity documents, non-contactable contact
   details. Local image generation is not included yet.
 - **deepfake** wraps [AlphaFace](https://arxiv.org/abs/2601.16429) (MIT code; Drive weights undocumented — not redistributed).
-- **aivoice** (in development): local RVC v2 conversion; downloaded weights
-  are treated as untrusted and nothing is fetched without confirmation; no
-  impersonation of real people.
+- **aivoice**: local text to speech with Fish Audio Drama 3; every saved voice
+  records its consent basis, nothing is downloaded without confirmation, and
+  impersonating real people is not allowed. *Built with Fish Audio.*
 
 Synthetic-media tools are framed for research, VFX, avatars, filmmaking, and
 **disclosed** synthetic media — not anonymity.

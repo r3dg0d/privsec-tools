@@ -166,7 +166,18 @@ Item {
                     visible: !!VoiceState.doctor && !VoiceState.ready
                     iconName: "download"
                     title: "Drama 3 is not installed"
-                    text: "Open Models to search Hugging Face and download it. Nothing is downloaded without your confirmation."
+                    text: (VoiceState.runtimeReady ? "" : "1. Install the runtime below.\n2. ") + "Open Models to search Hugging Face and download it. Nothing is downloaded without your confirmation."
+                }
+                Note { visible: !!VoiceState.doctor && !VoiceState.runtimeReady; text: "The runtime is the official llama.cpp build with its CUDA libraries (about 680 MB from github.com, checked by SHA-256)." }
+                PsButton {
+                    visible: !!VoiceState.doctor && !VoiceState.runtimeReady
+                    text: "Install runtime"; kind: "primary"; iconName: "download"
+                    enabled: !VoiceState.jobRunning
+                    onClicked: VoiceState.installRuntime()
+                }
+                Note {
+                    visible: VoiceState.ready && !VoiceState.canClone
+                    text: "To clone voices and narrate, build the cloning decoder once in a terminal (9.9 GB download, removed afterwards):\nnix run github:r3dg0d/aivoice#cloning-decoder -- --yes"
                 }
                 PsSectionHeader { text: "Library"; iconName: "library_music" }
                 Row2 { k: "Voices"; v: VoiceState.voices.length + (VoiceState.defaultVoice ? " · default: " + VoiceState.defaultVoice : "") }

@@ -12,6 +12,7 @@
     browserprivacy.url = "github:r3dg0d/browserprivacy/v0.2.0";
     opsec-check.url = "github:r3dg0d/opsec-check/v0.3.0";
     fakeperson.url = "github:r3dg0d/fakeperson/v0.1.0";
+    aivoice.url = "github:r3dg0d/aivoice/v0.1.0";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:
@@ -21,7 +22,7 @@
       toolNames = [
         "macrandom" "mullvadctl" "dnscheck" "netidentity"
         "fileshred" "metaclean" "browserprivacy" "opsec-check"
-        "fakeperson"
+        "fakeperson" "aivoice"
       ];
       toolPackages = system: nixpkgs.lib.genAttrs toolNames
         (name: inputs.${name}.packages.${system}.default);
@@ -120,9 +121,9 @@
                 test -f ${f.source}/widget.json
                 if grep -rnE '"@[a-z-]+@"' ${f.source}/*.qml; then echo "unsubstituted placeholder in ${n}"; exit 1; fi
               '') files)}
-              test ${toString (builtins.length (builtins.attrNames files))} -eq 10
-              test ${toString (builtins.length (builtins.attrNames eval.config.xdg.desktopEntries))} -eq 10
-              test ${toString (builtins.length eval.config.home.packages)} -eq 10
+              test ${toString (builtins.length (builtins.attrNames files))} -eq 11
+              test ${toString (builtins.length (builtins.attrNames eval.config.xdg.desktopEntries))} -eq 11
+              test ${toString (builtins.length eval.config.home.packages)} -eq 11
               touch "$out"
             '';
           cli-smoke = pkgs.runCommand "privsec-tools-cli-smoke" { } ''
