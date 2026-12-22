@@ -25,7 +25,8 @@ Scope {
         { short: "opsec", icon: "security", title: "OPSEC audit" },
         { short: "shred", icon: "delete_forever", title: "Secure delete" },
         { short: "meta", icon: "image_search", title: "Metadata studio" },
-        { short: "character", icon: "face", title: "Character Studio" }
+        { short: "character", icon: "face", title: "Character Studio" },
+        { short: "voice", icon: "graphic_eq", title: "AI Voice Studio" }
     ]
 
     property bool shown: false

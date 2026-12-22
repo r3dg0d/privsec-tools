@@ -76,6 +76,8 @@ def run_job(job):
             for t in s["takes"]:
                 if t["n"] == s["selected"]: t["check"] = {"ok": i == 0, "heard": s["text"] if i == 0 else "Did you hear the cat?", "differences": []}
         return {"kind": "aivoice.narrate.checked", "results": [], "flagged": [2]}
+    if j[:2] == ["runtime", "install"]:
+        st["runtime"] = True; return {"kind": "aivoice.runtime.status", "installed": True}
     if j[:2] == ["asr", "install"]:
         st["asr"] = True; return {"kind": "aivoice.asr.status", "ready": True}
     if j[:2] == ["narrate", "export"]:
@@ -87,11 +89,11 @@ def run_job(job):
 cmd = a[0] if a else ""
 if cmd == "doctor":
     act = active()
-    out("doctor", ok=bool(act), server={"running": st["server"]},
+    out("doctor", ok=bool(act) and st.get("runtime", False), server={"running": st["server"]},
         weights=({"model": act["backbone"]["path"], "mmproj": act["mmproj"]["path"], "can_clone": can_clone()} if act else None),
         hardware={"gpu": "NVIDIA GeForce RTX 4090", "vram_total_gb": 25.76, "vram_free_gb": 18.05, "ram_total_gb": 33.4, "ram_available_gb": 23.5},
         estimate=({"kind": "estimate", "fits": True, "verdict": "runs with 9.5 GB of MoE experts in RAM (slower than all-GPU)", "weights_on_gpu_gb": 11.07, "experts_in_ram_gb": 9.48} if act and not st["server"] else None),
-        runtime={"server": "/home/u/.local/share/aivoice/runtimes/llama.cpp-b13132/llama-b13132/llama-server"},
+        **({"runtime": {"server": "/home/u/.local/share/aivoice/runtimes/llama.cpp-b13132/llama-b13132/llama-server"}} if st.get("runtime") else {}),
         disk_free_gb=735.0, asr={"ready": st.get("asr", False), "installed": st.get("asr", False), "runtime": True}, checks=[], license="Fish Audio Community License v1.0", attribution="Built with Fish Audio")
 if cmd == "drama3" and a[1] == "start":
     if not active(): err("no Drama 3 GGUF found", 1, "drama3")
@@ -200,7 +202,7 @@ if cmd == "jobs":
     if sub == "submit":
         rest = a[a.index("submit") + 1:]
         rest = [x for x in rest if x != "--"]
-        allowed = [("narrate", "render"), ("narrate", "regen"), ("narrate", "export"), ("narrate", "check"), ("voices", "preview"), ("models", "download"), ("asr", "install")]
+        allowed = [("narrate", "render"), ("narrate", "regen"), ("narrate", "export"), ("narrate", "check"), ("voices", "preview"), ("models", "download"), ("asr", "install"), ("runtime", "install")]
         if tuple(rest[:2]) not in allowed: err("this command cannot run as a job")
         if rest[:2] == ["models", "download"] and rest[2].startswith("someone/") and "--allow-community" not in rest:
             jid = "job%d" % (len(jobs) + 1)

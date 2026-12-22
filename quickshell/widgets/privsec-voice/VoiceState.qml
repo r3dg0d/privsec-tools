@@ -70,6 +70,7 @@ Scope {
     readonly property bool serverRunning: !!doctor?.server?.running
     readonly property bool canClone: !!doctor?.weights?.can_clone
     readonly property bool ready: !!doctor?.ok
+    readonly property bool runtimeReady: !!doctor?.runtime
     readonly property real jobProgress: {
         const p = jobStatus?.progress
         if (!p) return -1
@@ -130,6 +131,7 @@ Scope {
         if (mmproj) args.push("--mmproj", mmproj)
         act(args, () => { modelsJob.run([bin, "--json", "models", "list"]); doctorJob.run([bin, "--json", "doctor"]) }, "Active model changed.")
     }
+    function installRuntime() { submit(["runtime", "install", "--yes"], "Installing the runtime", ["doctor"]) }
     function loadModel() { if (!serverJob.running) serverJob.run([bin, "--json", "drama3", "start"]) }
     function unloadModel() { act(["models", "unload"], () => doctorJob.run([bin, "--json", "doctor"]), "Model unloaded; GPU memory released.") }
     function removeModel(key) { act(["models", "remove", key, "--yes"], () => modelsJob.run([bin, "--json", "models", "list"]), "Model removed.") }
