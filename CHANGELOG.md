@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — 2026-12-22
+
+- fakeperson 0.1.1: GPT Image models work (they failed with "no submit operation in schema") and are priced per request before anything is generated.
+- opsec-check 0.3.1: no "vendor MAC" finding for VPN tunnels, and an active NixOS firewall is recognised without root.
+- dnscheck 0.2.1: plain DNS inside an active VPN tunnel no longer counts as "mixed" encryption.
+- Character Studio: no misleading "1 USD per units" price, and no endless "loading price…" after an error.
+
 ## 0.5.0 — 2026-12-22
 
 - Panels can be moved: drag the header, double-click it to return to the corner. Each panel remembers its place (`~/.local/state/privsec/panels/`), stays above all windows including fullscreen ones, and lets clicks beside it through.

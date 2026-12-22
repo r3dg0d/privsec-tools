@@ -425,9 +425,12 @@ Item {
                         visible: !!CharacterState.model
                         wrapMode: Text.Wrap
                         font.pixelSize: Ps.textSmall
-                        text: CharacterState.model + " · " + (CharacterState.modelInfo?.price
+                        // "units" says nothing about one picture: only the estimate does
+                        text: CharacterState.model + " · " + (CharacterState.modelInfo?.price?.unit === "units"
+                            ? "price depends on the settings, use Estimate cost"
+                            : CharacterState.modelInfo?.price
                             ? CharacterState.modelInfo.price.unit_price + " " + CharacterState.modelInfo.price.currency + " per " + CharacterState.modelInfo.price.unit
-                            : (CharacterState.modelInfo?.price_error ?? "loading price…"))
+                            : (CharacterState.modelInfo?.price_error ?? (CharacterState.error ? "price unavailable" : "loading price…")))
                     }
 
                     GridLayout {
