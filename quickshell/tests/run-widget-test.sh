@@ -14,4 +14,4 @@ export PATH="$here/tests/fakes:$PATH"
 export QML_XHR_ALLOW_FILE_READ=1
 [ -n "${3:-}" ] && export PS_SHOT_DIR=$(cd "$3" && pwd)
 cd "$work/w"
-bash ./run-qml-test.sh shell.qml 40
+bash ./run-qml-test.sh shell.qml 120

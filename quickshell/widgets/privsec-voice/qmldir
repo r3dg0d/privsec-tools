@@ -1,0 +1,6 @@
+singleton VoiceState 1.0 VoiceState.qml
+VoiceView 1.0 VoiceView.qml
+VoiceCard 1.0 VoiceCard.qml
+VoicePanel 1.0 VoicePanel.qml
+VoiceService 1.0 VoiceService.qml
+VoiceWidget 1.0 VoiceWidget.qml
