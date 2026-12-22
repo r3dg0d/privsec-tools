@@ -45,6 +45,19 @@ Scope {
     property var recordResult: null
     readonly property bool recording: recordProc.running
 
+    // ---- live (experimental): one `aivoice live --control` process; it stops
+    // listening by itself if this process goes away ----
+    property var devices: []
+    property string liveInput: ""      // "" = system default
+    property string liveVoice: ""      // "" = no voice reference (fastest)
+    property bool liveMuted: false
+    property string livePhase: "off"   // off | loading | on | stopping
+    property var liveStatus: null
+    property var heard: []             // newest first: { n, text, latency }
+    readonly property bool asrReady: !!doctor?.asr?.ready
+    readonly property bool asrInstalled: !!doctor?.asr?.installed
+    readonly property var inputs: devices.filter(d => d.kind === "input" && !d.own)
+
     // ---- settings (session) ----
     property bool allowCommunity: false
     property real exportLufs: -16
@@ -63,9 +76,9 @@ Scope {
         if (p.event === "download" && p.total) return p.bytes / p.total
         return -1
     }
-    readonly property string summary: jobRunning ? "running" : error ? "attention" : !doctor ? "unknown"
+    readonly property string summary: livePhase === "on" ? (liveMuted ? "attention" : "ok") : jobRunning ? "running" : error ? "attention" : !doctor ? "unknown"
         : !ready ? "unavailable" : serverRunning ? "ok" : "idle"
-    readonly property string cardText: jobRunning ? (job.label + (jobProgress >= 0 ? " " + Math.round(jobProgress * 100) + "%" : "…"))
+    readonly property string cardText: livePhase === "on" ? (liveMuted ? "Voice: live, muted" : "Voice: LIVE") : jobRunning ? (job.label + (jobProgress >= 0 ? " " + Math.round(jobProgress * 100) + "%" : "…"))
         : serverRunning ? "Voice: model loaded" : "AI Voice"
 
     function open() { shown = true; refresh() }
@@ -175,6 +188,33 @@ Scope {
         submit(args, "Exporting " + project.name, ["project"])
     }
 
+    function checkNarration() { if (project) submit(["narrate", "check", project.name], "Checking the words", ["project"]) }
+
+    // ---- live ----
+    function installAsr() { submit(["asr", "install", "--yes"], "Downloading speech recognition", ["doctor"]) }
+    function refreshDevices() { if (!devicesJob.running) devicesJob.run([bin, "--json", "devices"]) }
+    function startLive() {
+        if (livePhase !== "off" || !asrReady) return
+        error = ""; notice = ""; heard = []; liveStatus = null
+        let cmd = [bin, "--json", "live", "--control", "--voice", liveVoice || "none"]
+        if (liveInput) cmd.push("--input", liveInput)
+        if (liveMuted) cmd.push("--muted")
+        livePhase = "loading"
+        liveProc.command = cmd
+        liveProc.running = true
+    }
+    function stopLive() {
+        if (livePhase === "on") liveProc.write(JSON.stringify({ cmd: "stop" }) + "\n")
+        else if (livePhase === "loading") liveProc.signal(2)
+        else return
+        livePhase = "stopping"
+        liveKill.restart()
+    }
+    function muteLive(on) {
+        liveMuted = on
+        if (livePhase === "on") liveProc.write(JSON.stringify({ cmd: "mute", on: on }) + "\n")
+    }
+
     function _err(job, what) {
         const r = job.result
         if (r?.kind === "aivoice.error") return r.message
@@ -254,6 +294,33 @@ Scope {
     }
     PsJob { id: cancelJobRun; timeoutMs: 15000 }
     Timer { id: poll; interval: 1000; repeat: true; onTriggered: if (root.job?.id && !statusJob.running) statusJob.run([root.bin, "--json", "jobs", "status", root.job.id]) }
+
+    PsJob { id: devicesJob; timeoutMs: 15000; onFinished: s => { if (result?.kind === "aivoice.devices") root.devices = result.devices; else if (s !== "cancelled") root.error = root._err(devicesJob, "Microphones unavailable") } }
+    Timer { id: liveKill; interval: 6000; onTriggered: if (liveProc.running) liveProc.signal(2) }
+    Process {
+        id: liveProc
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => {
+                let ev = null
+                try { ev = JSON.parse(line) } catch (e) { return }
+                if (ev.kind === "aivoice.error") root.error = ev.message
+                else if (ev.kind === "aivoice.live.stopped") root.notice = "Live stopped" + (ev.latency_s ? " · median delay " + ev.latency_s.median + " s" : "") + "."
+                else if (ev.event === "started") { if (root.livePhase === "loading") root.livePhase = "on" }
+                else if (ev.event === "status") root.liveStatus = ev
+                else if (ev.event === "muted") root.liveMuted = ev.on
+                else if (ev.event === "problem") root.error = ev.message
+                else if (ev.event === "heard") root.heard = [{ n: ev.n, text: ev.text, latency: null }].concat(root.heard).slice(0, 6)
+                else if (ev.event === "speaking") root.heard = root.heard.map(h => h.n === ev.n ? Object.assign({}, h, { latency: ev.latency_s }) : h)
+            }
+        }
+        onExited: (code, st) => {
+            liveKill.stop()
+            if (code !== 0 && code !== 130 && !root.error) root.error = "Live voice ended unexpectedly (exit " + code + ")."
+            root.livePhase = "off"; root.liveStatus = null
+            doctorJob.run([root.bin, "--json", "doctor"])
+        }
+    }
 
     Process {
         id: recordProc

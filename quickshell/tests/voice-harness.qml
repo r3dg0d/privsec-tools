@@ -153,19 +153,43 @@ ShellRoot {
                 break
 
             // ---- remaining sections (screenshot one tick after switching) ----
-            case 56: VoiceState.tab = "live"; break
-            case 57: shot("voice-live"); break
-            case 58: VoiceState.tab = "performance"; break
-            case 59: shot("voice-performance"); break
-            case 60: VoiceState.tab = "settings"; break
-            case 61: shot("voice-settings"); break
-            case 62: VoiceState.unloadModel(); break
-            case 63: root.waitFor(!VoiceState.serverRunning, "unloaded"); break
+            case 56: VoiceState.tab = "live"; VoiceState.refreshDevices(); break
+            case 57: root.waitFor(VoiceState.devices.length === 3, "devices"); break
+            case 58:
+                root.check("live needs speech recognition first", !VoiceState.asrReady && !root.has(/^--json live/))
+                root.check("own virtual microphone is not offered", VoiceState.inputs.length === 1 && VoiceState.inputs[0].name === "mic_usb")
+                shot("voice-live-setup"); break
+            case 59: VoiceState.startLive(); break
+            case 60: root.check("start refused without recognition", VoiceState.livePhase === "off"); VoiceState.installAsr(); break
+            case 61: root.waitFor(!VoiceState.job && VoiceState.asrReady, "recognition installed"); break
+            case 62: VoiceState.liveInput = "mic_usb"; VoiceState.liveVoice = "Me"; VoiceState.startLive(); break
+            case 63: root.waitFor((VoiceState.heard[0]?.latency ?? null) !== null, "live speech"); break
             case 64:
+                root.check("live starts with the chosen microphone and voice", root.has(/^--json live --control --voice Me --input mic_usb$/))
+                root.check("dropdowns show the microphone and voice in use", view.micBox.currentText === "USB Microphone" && view.liveVoiceBox.currentText.indexOf("Me ") === 0)
+                root.check("card shows the open microphone", VoiceState.cardText === "Voice: LIVE" && VoiceState.liveStatus.level_dbfs === -24)
+                break
+            case 65: shot("voice-live"); break
+            case 66: VoiceState.muteLive(true); break
+            case 67: root.waitFor(root.has(/^live< {"cmd":"mute","on":true}$/), "mute command"); break
+            case 68: root.check("muted shown", VoiceState.liveMuted && VoiceState.cardText === "Voice: live, muted"); VoiceState.stopLive(); break
+            case 69: root.waitFor(VoiceState.livePhase === "off", "live stopped"); break
+            case 70: root.check("live stopped cleanly", root.has(/^live< {"cmd":"stop"}$/) && !VoiceState.error); break
+            case 71: VoiceState.tab = "narrate"; VoiceState.checkNarration(); break
+            case 72: root.waitFor(!VoiceState.job && !!VoiceState.project?.segments?.[1]?.takes?.[0]?.check, "word check"); break
+            case 73: root.check("word check flags the misheard take", !VoiceState.project.segments[1].takes[0].check.ok && root.has(/^--json jobs submit -- narrate check Chapter One$/)); break
+            case 74: shot("voice-narration-check"); break
+            case 75: VoiceState.tab = "performance"; break
+            case 76: shot("voice-performance"); break
+            case 77: VoiceState.tab = "settings"; break
+            case 78: shot("voice-settings"); break
+            case 79: VoiceState.unloadModel(); break
+            case 80: root.waitFor(!VoiceState.serverRunning, "unloaded"); break
+            case 81:
                 root.check("unload frees the GPU", root.has(/^--json models unload$/))
                 root.check("no external call outside user actions", !root.has(/--allow-community/))
                 break
-            case 65:
+            case 82:
                 console.log(root.failures.length ? "qml: FAIL " + root.failures.join("; ") : "qml: PASS")
                 running = false
                 break

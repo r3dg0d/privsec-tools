@@ -20,6 +20,8 @@ Item {
     property alias clipText: clipText
     property alias segText: segText
     property alias segDir: segDir
+    property alias micBox: micBox
+    property alias liveVoiceBox: liveVoiceBox
     property string pendingRemove: ""
     property string pendingVoiceDelete: ""
     property int passage: 0
@@ -136,6 +138,7 @@ Item {
                     onClicked: {
                         VoiceState.tab = modelData[0]; VoiceState.notice = ""
                         if (modelData[0] === "voices") VoiceState.loadPassages()
+                        if (modelData[0] === "live") VoiceState.refreshDevices()
                     }
                 }
             }
@@ -416,6 +419,12 @@ Item {
                         PsStatusChip { compact: true; status: "unknown"; label: (VoiceState.project?.summary?.missing ?? 0) + " to render"; visible: (VoiceState.project?.summary?.missing ?? 0) > 0 }
                         Item { Layout.fillWidth: true }
                         PsButton {
+                            text: "Check words"; iconName: "hearing"
+                            visible: VoiceState.asrReady
+                            enabled: !VoiceState.jobRunning && (VoiceState.project?.summary?.ready ?? 0) > 0
+                            onClicked: VoiceState.checkNarration()
+                        }
+                        PsButton {
                             text: "Render"; kind: "primary"; iconName: "play_circle"
                             enabled: !VoiceState.jobRunning && VoiceState.canClone && ((VoiceState.project?.summary?.stale ?? 0) + (VoiceState.project?.summary?.missing ?? 0)) > 0
                             onClicked: VoiceState.render(false)
@@ -433,6 +442,8 @@ Item {
                                 width: parent.width
                                 PsStatusChip { compact: true; status: view.statusTone(scard.modelData.status); label: String(scard.modelData.position) }
                                 PsText { text: "spk " + scard.modelData.speaker; muted: true; font.pixelSize: Ps.textSmall }
+                                readonly property var check: (scard.modelData.takes.find(t => t.n === scard.modelData.selected) ?? {}).check
+                                PsIcon { visible: !!parent.check; icon: parent.check?.ok ? "check" : "hearing"; size: 16; color: parent.check?.ok ? Ps.success : Ps.warning }
                                 PsText { Layout.fillWidth: true; elide: Text.ElideRight; text: (scard.modelData.direction ? "[" + scard.modelData.direction + "] " : "") + scard.modelData.text }
                             }
                             TapHandler { onTapped: VoiceState.segment = scard.modelData.position }
@@ -459,6 +470,13 @@ Item {
                                 }
                             }
                             Note { text: "Inline: [sighs] [laughs] [pause] at a word, <whisper>…</whisper> for a span." }
+                            PsText {
+                                readonly property var check: (view.seg?.takes ?? []).find(t => t.n === view.seg.selected)?.check
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                                visible: !!check && !check.ok
+                                color: Ps.warning
+                                text: "Listen to this take. Heard: " + (check?.heard ?? "")
+                            }
                             Repeater {
                                 model: view.seg?.takes ?? []
                                 delegate: RowLayout {
@@ -489,14 +507,84 @@ Item {
 
             // ---- Live ----
             Page {
-                PsSectionHeader { text: "Live voice"; iconName: "mic" }
+                PsSectionHeader { text: "Live voice (experimental)"; iconName: "mic" }
+                Note { text: "Speak, then pause: your words are recognised and Drama 3 says them into the “AI Voice microphone”, which other apps can select. Expect 1-3 seconds of delay. Only the words carry over, not your tone, laughter or timing." }
                 PsMessage {
                     Layout.fillWidth: true
+                    visible: !!VoiceState.doctor && !VoiceState.asrReady
                     kind: "info"
-                    title: "Not available with Drama 3"
-                    text: "Drama 3 is a text-to-speech model with no speech-to-speech mode. A live mode would transcribe your speech and speak it again (speech recognition → Drama 3), adding seconds of delay. That experimental mode is not built yet."
+                    title: "Speech recognition needed"
+                    text: VoiceState.asrInstalled ? "The sherpa-onnx runtime is missing from this aivoice installation."
+                        : "NVIDIA Parakeet (CC-BY-4.0) and Silero VAD (MIT), 674 MB from huggingface.co, checked by SHA-256. It runs on the CPU."
                 }
-                Row2 { k: "First audio"; v: "≈0.8 s without a voice, 2-5 s with one (RTX 4090, measured)" }
+                PsButton {
+                    visible: !!VoiceState.doctor && !VoiceState.asrInstalled
+                    text: "Download 674 MB"; kind: "primary"; iconName: "download"
+                    enabled: !VoiceState.jobRunning
+                    onClicked: VoiceState.installAsr()
+                }
+                PsSettingRow {
+                    Layout.fillWidth: true
+                    title: "Microphone"
+                    PsDropdown {
+                        id: micBox
+                        label: "Microphone"
+                        implicitWidth: 260
+                        enabled: VoiceState.livePhase === "off"
+                        model: ["System default"].concat(VoiceState.inputs.map(d => d.description))
+                        // always show what is really selected, also after the panel was reopened
+                        currentIndex: Math.max(0, 1 + VoiceState.inputs.findIndex(d => d.name === VoiceState.liveInput))
+                        onActivated: i => VoiceState.liveInput = i > 0 ? VoiceState.inputs[i - 1].name : ""
+                    }
+                }
+                PsSettingRow {
+                    Layout.fillWidth: true
+                    title: "Voice"
+                    description: "Shorter references answer faster"
+                    PsDropdown {
+                        id: liveVoiceBox
+                        label: "Live voice"
+                        implicitWidth: 260
+                        enabled: VoiceState.livePhase === "off"
+                        model: ["No voice (varies, fastest)"].concat(VoiceState.canClone ? VoiceState.voices.map(v => v.name + " · " + view.sec(v.reference.duration_s)) : [])
+                        currentIndex: Math.max(0, 1 + VoiceState.voices.findIndex(v => v.name === VoiceState.liveVoice))
+                        onActivated: i => VoiceState.liveVoice = i > 0 ? VoiceState.voices[i - 1].name : ""
+                    }
+                }
+                RowLayout {
+                    spacing: 8
+                    PsButton {
+                        text: VoiceState.livePhase === "off" ? "Start live" : VoiceState.livePhase === "loading" ? "Cancel loading" : VoiceState.livePhase === "stopping" ? "Stopping…" : "Stop"
+                        iconName: VoiceState.livePhase === "off" ? "mic" : "stop"
+                        kind: VoiceState.livePhase === "off" ? "primary" : "danger"
+                        enabled: VoiceState.livePhase === "off" ? VoiceState.ready && VoiceState.asrReady : VoiceState.livePhase !== "stopping"
+                        onClicked: VoiceState.livePhase === "off" ? VoiceState.startLive() : VoiceState.stopLive()
+                    }
+                    PsButton {
+                        text: VoiceState.liveMuted ? "Unmute" : "Mute"
+                        iconName: VoiceState.liveMuted ? "mic" : "mic_off"
+                        onClicked: VoiceState.muteLive(!VoiceState.liveMuted)
+                    }
+                    PsStatusChip {
+                        status: VoiceState.livePhase === "on" ? (VoiceState.liveMuted ? "attention" : "ok") : VoiceState.livePhase === "off" ? "idle" : "busy"
+                        label: VoiceState.livePhase === "off" ? "Microphone off" : VoiceState.livePhase === "loading" ? "Loading the model…"
+                            : VoiceState.livePhase === "stopping" ? "Stopping…" : VoiceState.liveMuted ? "Muted"
+                            : (VoiceState.liveStatus?.speaking_s ?? 0) > 0 ? "Speaking" : VoiceState.liveStatus?.listening ? "Hearing you" : "Listening"
+                    }
+                }
+                PsLevelMeter { Layout.fillWidth: true; visible: VoiceState.livePhase === "on"; level: VoiceState.liveStatus?.level_dbfs ?? -90; label: "Microphone" }
+                PsSectionHeader { visible: VoiceState.heard.length > 0; text: "Heard"; iconName: "hearing" }
+                Repeater {
+                    model: VoiceState.heard
+                    delegate: RowLayout {
+                        id: hrow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        PsText { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: hrow.modelData.text }
+                        PsText { muted: true; font.pixelSize: Ps.textSmall; text: hrow.modelData.latency === null ? "…" : view.sec(hrow.modelData.latency) }
+                    }
+                }
+                Note { text: "Processed in memory on this computer and never saved. Closing this panel does not stop live; the widget button shows LIVE while the microphone is on." }
             }
 
             // ---- Performance ----
@@ -532,7 +620,7 @@ Item {
                     Layout.fillWidth: true
                     title: "Loudness"
                     description: "-16 LUFS podcasts, -14 YouTube, -23 broadcast"
-                    PsDropdown { label: "Loudness"; model: ["-16", "-14", "-18", "-23"]; onActivated: VoiceState.exportLufs = Number(currentText) }
+                    PsDropdown { label: "Loudness"; model: ["-16", "-14", "-18", "-23"]; currentIndex: Math.max(0, model.indexOf(String(VoiceState.exportLufs))); onActivated: VoiceState.exportLufs = Number(currentText) }
                 }
                 PsSettingRow {
                     Layout.fillWidth: true

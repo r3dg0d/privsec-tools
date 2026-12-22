@@ -2,6 +2,7 @@
 # Fake `aivoice` (Drama 3 backend) for the AI Voice Studio harness. State in
 # $FAKE_DIR/av; every call is logged to $FAKE_DIR/aivoice.calls. Background jobs
 # finish after two status polls, so the widget sees "running" and then "done".
+exec 3<&0  # the script itself arrives on stdin; `live` reads its controls from fd 3
 exec python3 - "$@" <<'PY'
 import json, os, sys, time
 D = os.environ["FAKE_DIR"]; S = os.path.join(D, "av"); os.makedirs(S, exist_ok=True)
@@ -69,6 +70,14 @@ def run_job(job):
         if "--direction" in j: s["direction"] = j[j.index("--direction") + 1]
         if "--text" in j: s["text"] = j[j.index("--text") + 1]
         take(s); return {"kind": "aivoice.narrate.rendered", "takes": [s["position"]], "summary": summary(p)}
+    if j[:2] == ["narrate", "check"]:
+        p = project(j[2])
+        for i, s in enumerate(p["segments"]):
+            for t in s["takes"]:
+                if t["n"] == s["selected"]: t["check"] = {"ok": i == 0, "heard": s["text"] if i == 0 else "Did you hear the cat?", "differences": []}
+        return {"kind": "aivoice.narrate.checked", "results": [], "flagged": [2]}
+    if j[:2] == ["asr", "install"]:
+        st["asr"] = True; return {"kind": "aivoice.asr.status", "ready": True}
     if j[:2] == ["narrate", "export"]:
         return {"kind": "aivoice.narrate.exported", "output": j[j.index("-o") + 1], "loudness": {"output_lufs": -16.0, "true_peak_dbtp": -1.0}}
     if j[:2] == ["voices", "preview"]:
@@ -83,7 +92,7 @@ if cmd == "doctor":
         hardware={"gpu": "NVIDIA GeForce RTX 4090", "vram_total_gb": 25.76, "vram_free_gb": 18.05, "ram_total_gb": 33.4, "ram_available_gb": 23.5},
         estimate=({"kind": "estimate", "fits": True, "verdict": "runs with 9.5 GB of MoE experts in RAM (slower than all-GPU)", "weights_on_gpu_gb": 11.07, "experts_in_ram_gb": 9.48} if act and not st["server"] else None),
         runtime={"server": "/home/u/.local/share/aivoice/runtimes/llama.cpp-b13132/llama-b13132/llama-server"},
-        disk_free_gb=735.0, checks=[], license="Fish Audio Community License v1.0", attribution="Built with Fish Audio")
+        disk_free_gb=735.0, asr={"ready": st.get("asr", False), "installed": st.get("asr", False), "runtime": True}, checks=[], license="Fish Audio Community License v1.0", attribution="Built with Fish Audio")
 if cmd == "drama3" and a[1] == "start":
     if not active(): err("no Drama 3 GGUF found", 1, "drama3")
     st["server"] = True; persist(); out("drama3.server", pid=4242, socket="/run/user/1000/aivoice/drama3.sock")
@@ -145,6 +154,22 @@ if cmd == "voices":
         st["voices"] = [v for v in st["voices"] if v["name"] != a[2]]
         if st["default"] == a[2]: st["default"] = None
         persist(); out("voices.deleted", name=a[2])
+if cmd == "devices":
+    out("devices", devices=[{"id": 1, "name": "mic_usb", "description": "USB Microphone", "kind": "input", "own": False, "default": True},
+                            {"id": 2, "name": "aivoice_mic", "description": "AI Voice microphone", "kind": "input", "own": True, "default": False},
+                            {"id": 3, "name": "cans", "description": "Headphones", "kind": "output", "own": False, "default": True}])
+if cmd == "live":
+    def ev(**k): print(json.dumps(k), flush=True)
+    ev(event="loading"); time.sleep(0.4)
+    ev(event="started", input=opt("--input", "mic_usb"), microphone="aivoice_mic")
+    ev(event="status", level_dbfs=-24.0, listening=True, queued=0, speaking_s=0.0, muted=False)
+    ev(event="heard", n=1, text="The ferry is late again.", asr_s=0.1); time.sleep(0.3); ev(event="speaking", n=1, latency_s=2.3)
+    for line in os.fdopen(3):
+        with open(os.path.join(D, "aivoice.calls"), "a") as f: f.write("live< " + line)
+        c = json.loads(line)
+        if c["cmd"] == "mute": ev(event="muted", on=c["on"])
+        if c["cmd"] == "stop": break
+    out("live.stopped", latency_s={"median": 2.3}, utterances=1)
 if cmd == "narrate":
     sub = a[1]
     if sub == "list":
@@ -175,7 +200,7 @@ if cmd == "jobs":
     if sub == "submit":
         rest = a[a.index("submit") + 1:]
         rest = [x for x in rest if x != "--"]
-        allowed = [("narrate", "render"), ("narrate", "regen"), ("narrate", "export"), ("voices", "preview"), ("models", "download")]
+        allowed = [("narrate", "render"), ("narrate", "regen"), ("narrate", "export"), ("narrate", "check"), ("voices", "preview"), ("models", "download"), ("asr", "install")]
         if tuple(rest[:2]) not in allowed: err("this command cannot run as a job")
         if rest[:2] == ["models", "download"] and rest[2].startswith("someone/") and "--allow-community" not in rest:
             jid = "job%d" % (len(jobs) + 1)
