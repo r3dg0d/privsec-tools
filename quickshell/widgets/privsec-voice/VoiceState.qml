@@ -35,6 +35,7 @@ Scope {
     property var voiceCheck: null
 
     // ---- background job being followed ----
+    property int pollMs: 1000          // shorter in tests
     property var job: null             // { id, label, refresh: [...] }
     property var jobStatus: null
     readonly property bool jobRunning: !!job && (!jobStatus || jobStatus.state === "running")
@@ -293,7 +294,7 @@ Scope {
         }
     }
     PsJob { id: cancelJobRun; timeoutMs: 15000 }
-    Timer { id: poll; interval: 1000; repeat: true; onTriggered: if (root.job?.id && !statusJob.running) statusJob.run([root.bin, "--json", "jobs", "status", root.job.id]) }
+    Timer { id: poll; interval: root.pollMs; repeat: true; onTriggered: if (root.job?.id && !statusJob.running) statusJob.run([root.bin, "--json", "jobs", "status", root.job.id]) }
 
     PsJob { id: devicesJob; timeoutMs: 15000; onFinished: s => { if (result?.kind === "aivoice.devices") root.devices = result.devices; else if (s !== "cancelled") root.error = root._err(devicesJob, "Microphones unavailable") } }
     Timer { id: liveKill; interval: 6000; onTriggered: if (liveProc.running) liveProc.signal(2) }

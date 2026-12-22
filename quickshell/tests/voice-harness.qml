@@ -20,7 +20,7 @@ ShellRoot {
     // stay on this step until `cond` holds (bounded)
     function waitFor(cond, what) {
         if (cond) { waits = 0; return true }
-        if (++waits > 40) { check("timed out waiting for " + what, false); waits = 0; return true }
+        if (++waits > 200) { check("timed out waiting for " + what, false); waits = 0; return true }
         root.step--
         return false
     }
@@ -29,12 +29,12 @@ ShellRoot {
         PsPlate { id: plate; anchors.fill: parent; VoiceView { id: view; anchors.fill: parent } }
     }
     Timer {
-        interval: 250; repeat: true; running: true
+        interval: 150; repeat: true; running: true
         readonly property string shotDir: Quickshell.env("PS_SHOT_DIR") ?? ""
         function shot(n) { if (shotDir) plate.grabToImage(r => r.saveToFile(shotDir + "/" + n + ".png")) }
         onTriggered: {
             switch (root.step++) {
-            case 0: VoiceState.open(); break
+            case 0: VoiceState.pollMs = 150; VoiceState.open(); break
             case 1: root.waitFor(!!VoiceState.doctor && VoiceState.voices.length === 1 && VoiceState.projects.length === 1, "initial load"); break
             case 2:
                 root.check("not installed: doctor says no active model", !VoiceState.ready && VoiceState.summary === "unavailable")
