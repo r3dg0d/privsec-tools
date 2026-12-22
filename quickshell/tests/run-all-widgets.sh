@@ -6,8 +6,10 @@ status=0
 while read -r widget harness; do
   [ -z "$widget" ] && continue
   echo "== $widget"
-  bash "$here/run-widget-test.sh" "$widget" "$harness" | grep -E "CASE|PASS|FAIL|ERROR|caused" || true
-  bash "$here/run-widget-test.sh" "$widget" "$harness" >/dev/null 2>&1 || status=1
+  rc=0
+  out=$(bash "$here/run-widget-test.sh" "$widget" "$harness" 2>&1) || rc=$?
+  grep -E "CASE|PASS|FAIL|ERROR|caused|TIMEOUT" <<<"$out" || true
+  [ "$rc" = 0 ] || { echo "FAIL $widget (exit $rc)"; status=1; }
 done <<'LIST'
 privsec-vpn vpn-harness.qml
 privsec-dns dns-harness.qml

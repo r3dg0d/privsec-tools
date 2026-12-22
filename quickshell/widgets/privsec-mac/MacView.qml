@@ -166,7 +166,7 @@ Item {
                         visible: !!view.c
                         spacing: 6
                         PsButton { text: "Randomize…"; iconName: "shuffle"; kind: "primary"; enabled: !MacState.busy; onClicked: MacState.randomize(view.c.name) }
-                        PsButton { text: "Restore original…"; iconName: "undo"; enabled: !MacState.busy && view.c?.original_mac_saved; onClicked: MacState.restore(view.c.name) }
+                        PsButton { text: "Restore original…"; iconName: "undo"; enabled: !MacState.busy && !!view.c?.original_mac_saved; onClicked: MacState.restore(view.c.name) }
                         PsButton { text: "Hardware MAC…"; enabled: !MacState.busy && !!view.c?.permanent_mac; onClicked: MacState.restorePermanent(view.c.name) }
                     }
 

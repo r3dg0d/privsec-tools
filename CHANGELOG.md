@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 2026-12-22
+
+- Panels can be moved: drag the header, double-click it to return to the corner. Each panel remembers its place (`~/.local/state/privsec/panels/`), stays above all windows including fullscreen ones, and lets clicks beside it through.
+- Fix: no widget could be opened (`privsec open …` said "Target not found"), because every widget's iNiR service lacked an import and was not loaded. Affects 0.2.0 to 0.4.0.
+- New check: every widget is loaded the way iNiR does it, its panel is opened over IPC in a headless compositor, and one is dragged with real pointer events.
+- MAC widget: no warning while no interface is selected.
+
 ## 0.4.0 — 2026-12-22
 
 - Add the `privsec-voice` AI Voice Studio widget for `aivoice`: models with confirmed downloads, voices with recorded consent, narration, experimental live voice, performance and settings; 41 harness checks.

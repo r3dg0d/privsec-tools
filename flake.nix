@@ -86,6 +86,18 @@
                 bash ./tests/run-all-widgets.sh
               touch "$out"
             '';
+          # Every widget loaded as iNiR loads it; each panel opened over IPC in a headless compositor.
+          widget-shells = pkgs.runCommand "privsec-widget-shells"
+            {
+              nativeBuildInputs = with pkgs; [ quickshell sway-unwrapped jq python3 coreutils gnugrep gnused bash ];
+              FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.material-symbols ]; };
+            } ''
+              export HOME=$TMPDIR
+              cp -r ${./quickshell} qs && chmod -R u+w qs
+              patchShebangs qs/tests/fakes
+              bash qs/tests/run-shell-test.sh
+              touch "$out"
+            '';
           # The privsec dispatcher's tests (fakes only) and its doctor report
           # validated against the shared schema.
           privsec-cli = pkgs.runCommand "privsec-cli-tests"

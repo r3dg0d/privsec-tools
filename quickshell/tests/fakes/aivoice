@@ -4,9 +4,11 @@
 # finish after two status polls, so the widget sees "running" and then "done".
 exec 3<&0  # the script itself arrives on stdin; `live` reads its controls from fd 3
 exec python3 - "$@" <<'PY'
-import json, os, sys, time
+import fcntl, json, os, sys, time
 D = os.environ["FAKE_DIR"]; S = os.path.join(D, "av"); os.makedirs(S, exist_ok=True)
 argv = sys.argv[1:]
+# the panel starts several commands at once: one at a time, or they race on the state file
+lock = open(os.path.join(S, "lock"), "w"); fcntl.flock(lock, fcntl.LOCK_EX)
 with open(os.path.join(D, "aivoice.calls"), "a") as f: f.write(" ".join(argv) + "\n")
 def load(n, d):
     try: return json.load(open(os.path.join(S, n)))
@@ -161,6 +163,7 @@ if cmd == "devices":
                             {"id": 2, "name": "aivoice_mic", "description": "AI Voice microphone", "kind": "input", "own": True, "default": False},
                             {"id": 3, "name": "cans", "description": "Headphones", "kind": "output", "own": False, "default": True}])
 if cmd == "live":
+    lock.close()  # runs for a while
     def ev(**k): print(json.dumps(k), flush=True)
     ev(event="loading"); time.sleep(0.4)
     ev(event="started", input=opt("--input", "mic_usb"), microphone="aivoice_mic")
